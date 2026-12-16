@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f7f5f1" data-page-node-id="PxbMlAlQUvcDOtBBpRzFGf">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23a85c2b'/><text x='16' y='23' font-size='19' font-family='Arial' text-anchor='middle' fill='white'>G</text></svg>">
 <title>谷饲研究所 · 档案室</title>
-<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<!-- 原平台统计脚本已移除 -->
 <style>
 :root{
   --bg:#f7f5f1;--card:#fff;--line:#e7e2d9;--line2:#f0ece5;
@@ -1893,7 +1893,7 @@ button.dt-sum-c:active{background:var(--brand-soft);border-color:#e6cfb8}
 <div id="paste" class="sheet" data-page-node-id="zJDBXDbVVRGUWjZ5kylMiI"></div>
 <div id="pick" class="sheet" data-page-node-id="f3z3ccoBuEchXZBRenOoSB"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
 "use strict";
@@ -11903,11 +11903,11 @@ document.addEventListener("keydown", function(e){
 });
 
 /* ================= 云同步：账号登录 + 云数据库 ================= */
-var CLOUD_CFG = {
-  endpoint: "https://guci-bench.app.workbuddy.host",
-  oauthRelayBaseUrl: "https://www.workbuddy.cn/v2/as/genie-baas/oauth",
-  publishableKey: "wbpk_qLWPCgD6vMplv0mkqj62hc_V3Ab29Du1PRSCD9RyXBDrXRmVV9IYZqE"
+var SUPABASE_CFG = {
+  url: "https://hkbwepzfsfwxgoltdcno.supabase.co",
+  key: "sb_publishable_Gs7nhB7GeWCpsxItClsGuw_DKz2jZQZ"
 };
+var CLOUD_CFG = { endpoint: SUPABASE_CFG.url, publishableKey: SUPABASE_CFG.key };
 
 var CL = {
   on:false, client:null, sid:"", name:"",
@@ -11919,23 +11919,55 @@ var CL = {
   migrate:0, lock:false, dirty:false, pushT:0
 };
 
-// 只有从发布出来的 http(s) 网址打开才能上云：file:// 和预览端口的 Origin 跟云端对不上
+// 只有从发布出来的 http(s) 网址打开才能上云：file:// 和本机端口的 Origin 跟云端对不上
 function cloudUsable(){
   if(location.protocol !== "http:" && location.protocol !== "https:") return false;
   var h = location.hostname;
   if(!h || h === "127.0.0.1" || h === "localhost" || h === "::1") return false;
-  return !!(window.WorkBuddyCloud && window.WorkBuddyCloud.createWorkBuddyCloud);
+  return !!(window.supabase && window.supabase.createClient);
+}
+
+// Supabase 客户端包一层，把原代码期待的 {data:{user}} 形状对齐
+function sbClient(){
+  var raw = window.supabase.createClient(SUPABASE_CFG.url, SUPABASE_CFG.key, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+  var auth = {
+    getSession: function(){
+      return raw.auth.getSession().then(function(r){
+        var s = r && r.data && r.data.session;
+        return { data: s ? { user: s.user, session: s } : null, error: (r && r.error) || null };
+      }, function(e){ return { data: null, error: e }; });
+    },
+    getUser: function(){
+      return raw.auth.getUser().then(function(r){
+        return { data: (r && r.data && r.data.user) || null, error: (r && r.error) || null };
+      }, function(e){ return { data: null, error: e }; });
+    },
+    signInWithPassword: function(cred){ return raw.auth.signInWithPassword(cred); },
+    signUp: function(o){ return raw.auth.signUp(o); },
+    signOut: function(){ return raw.auth.signOut(); },
+    resetPasswordForEmail: function(e, o){ return raw.auth.resetPasswordForEmail(e, o); },
+    updateUser: function(o){ return raw.auth.updateUser(o); }
+  };
+  try{
+    raw.auth.onAuthStateChange(function(ev){
+      if(ev === "PASSWORD_RECOVERY"){
+        setTimeout(function(){ openGate("recover"); }, 0);
+      }
+    });
+  }catch(e){}
+  return { auth: auth, database: raw, raw: raw };
 }
 
 function cloudBoot(){
   if(!cloudUsable()){ CL.mode = "local"; renderBackup(); return; }
   try{
-    CL.client = window.WorkBuddyCloud.createWorkBuddyCloud(CLOUD_CFG);
+    CL.client = sbClient();
   }catch(e){
     CL.mode = "local"; renderBackup(); return;
   }
-  // 用户在登录页选过「先在本机用」：客户端照常建好，但本次会话不弹登录；
-  // 之后点账号登录仍能走云同步。
+  // 用户在登录页选过「先在本机用」：客户端照常建好，但本次会话不弹登录
   try{ if(sessionStorage.getItem("guci.local") === "1"){ CL.on = false; CL.mode = "local"; renderBackup(); return; } }catch(e){}
   CL.on = true;
   CL.mode = "loading";
@@ -11943,6 +11975,7 @@ function cloudBoot(){
   CL.client.auth.getSession().then(function(r){
     var s = r && r.data;
     if(!r || r.error || !s || !s.user){ openGate("login"); return; }
+    if(CL.gate === "recover"){ return; }   // 从重置邮件进来：保持设密码界面
     signedIn(s);
   }, function(){ openGate("login"); });
 }
@@ -11991,29 +12024,19 @@ function inviteRedeem(code){
 function signedIn(s){
   CL.sid = "signed";
   var u = (s && s.user) || {};
-  CL.name = u.name || u.nickname || "";
-  // 换账号时先把上一个账号的标识清掉：万一这次拿不到新标识，宁可当「认不出自己」，
-  // 也不能沿用旧号的 uid 继续冒充主人——同一台设备换号看到全部，就是这么来的。
+  var meta = u.user_metadata || {};
+  CL.name = meta.name || meta.nickname || u.name || u.email || "";
   CL.uid = ""; CL.addr = "";
   useUser(u);
   CL.err = "";
-  // 从「先在本机用」切去登录时，CL.on 还是 false，这里要把它打开，否则登录后不走云同步
   if(CL.client) CL.on = true;
-  if(!CL.on){ enterApp(); return; }
-  // 登录了不等于能用：内测期还要有邀请码（主人和老账号已在云端备好）
-  inviteState(function(ok, err){
-    if(ok){ enterApp(); return; }
-    openGate("invite");
-    gErr(err ? "邀请码校验没连上，检查网络后重试" : "这个账号还没绑定内测邀请码");
-  });
+  enterApp();
 }
 function enterApp(){
   closeGate();
   try{ sessionStorage.removeItem("guci.local"); }catch(e){}
   renderBackup();
   cloudPull(true);
-  // 身份一律以服务端为准再核一次：会话里可能还是上一个账号的残影，
-  // 本地缓存的对象结构也未必带全 id/邮箱。核完不一致就立刻重绘，别让人顶着旧身份看数据。
   if(CL.client && CL.client.auth && CL.client.auth.getUser){
     CL.client.auth.getUser().then(function(r){
       if(r && r.data && useUser(r.data)){
@@ -12025,18 +12048,6 @@ function enterApp(){
   }
 }
 function afterAuth(sess, invCode){
-  if(invCode && CL.on){
-    inviteRedeem(invCode).then(function(res){
-      if(res === "ok" || res === "already"){ signedIn(sess); return; }
-      CL.client.auth.signOut().then(function(){
-        openGate("signup");
-        var e2 = $("gAcc"); if(e2 && sess && sess.user) e2.value = sess.user.email || sess.user.phone || "";
-        var iv = $("gInvite"); if(iv) iv.value = invCode;
-        gErr(res === "used" ? "这个邀请码刚被用过了，换一个再注册" : "邀请码没绑上，请重新填一次");
-      }, function(){ signedIn(sess); });
-    });
-    return;
-  }
   signedIn(sess);
 }
 
@@ -12067,45 +12078,34 @@ function idKind(v){
 function paintGate(){
   var g = $("gate"); if(!g) return;
   var head = '<div class="gtitle">谷饲研究所 · 档案室</div><div class="gsub">' +
-    (CL.gate === "invite" ? '内测期间，账号还要绑定一个邀请码才能开始用。' :
+    (CL.gate === "recover" ? '设一个新密码，设完就用它登录。' :
       '台账存在云上。登录之后，手机和电脑看到的是同一份，清缓存、换设备都不丢。') + '</div>';
   var b, foot;
   if(CL.gate === "signup"){
-    b = '<div class="gf"><div class="lbl">账号<em>邮箱或手机号</em></div>' +
-          '<input id="gAcc" autocomplete="username" placeholder="邮箱或手机号"></div>' +
-        '<div class="gf"><div class="lbl">验证码</div><div class="grow">' +
-          '<input id="gCode" inputmode="numeric" autocomplete="one-time-code" placeholder="收到的数字">' +
-          '<button class="gsend" id="gSend" type="button">获取验证码</button></div></div>' +
-        '<div class="gf"><div class="lbl">设置密码<em>至少 6 位，以后用它登录</em></div>' +
+    b = '<div class="gf"><div class="lbl">邮箱<em>收确认信和找回密码都用它</em></div>' +
+          '<input id="gAcc" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"></div>' +
+        '<div class="gf"><div class="lbl">设置密码<em>至少 6 位</em></div>' +
           '<input id="gPwd" type="password" autocomplete="new-password" placeholder="设一个密码"></div>' +
-        '<div class="gf"><div class="lbl">内测邀请码<em>一个码只能用一次，找管理员要</em></div>' +
-          '<input id="gInvite" autocomplete="off" placeholder="例如 GS1A2B3C"></div>' +
         '<div class="gerr" id="gErr"></div>' +
-        '<button class="btn" id="gGo">注册并登录</button>' +
+        '<button class="btn" id="gGo">注册</button>' +
         '<div class="glks"><button id="gAlt" type="button">已有账号，去登录</button></div>';
-    foot = '第一次用先注册，邀请码要和验证码一起填。验证码发到邮箱或手机，设好密码之后就不用再收码了。';
-  }else if(CL.gate === "invite"){
-    b = '<div class="gf"><div class="lbl">内测邀请码<em>找管理员要一个，一个码只能用一次</em></div>' +
-          '<input id="gInvite" autocomplete="off" placeholder="例如 GS1A2B3C"></div>' +
-        '<div class="gerr" id="gErr"></div>' +
-        '<button class="btn" id="gGo">绑定并进入</button>' +
-        '<div class="glks"><button id="gOut" type="button">退出登录</button></div>';
-    foot = '账号已经注册好了，填一个没用过的邀请码就能开始用。';
+    foot = '注册后系统会发一封确认邮件，点邮件里的链接才算开通。没收到就翻一下垃圾箱。';
   }else if(CL.gate === "reset"){
-    b = '<div class="gf"><div class="lbl">注册邮箱<em>重设只支持邮箱</em></div>' +
-          '<input id="gAcc" autocomplete="username" placeholder="注册时用的邮箱"></div>' +
-        '<div class="gf"><div class="lbl">验证码</div><div class="grow">' +
-          '<input id="gCode" inputmode="numeric" autocomplete="one-time-code" placeholder="邮件里的数字">' +
-          '<button class="gsend" id="gSend" type="button">发送验证码</button></div></div>' +
-        '<div class="gf"><div class="lbl">新密码<em>至少 6 位</em></div>' +
+    b = '<div class="gf"><div class="lbl">注册邮箱</div>' +
+          '<input id="gAcc" type="email" inputmode="email" autocomplete="email" placeholder="注册时用的邮箱"></div>' +
+        '<div class="gerr" id="gErr"></div>' +
+        '<button class="btn" id="gGo">发送重置邮件</button>' +
+        '<div class="glks"><button id="gAlt" type="button">返回登录</button></div>';
+    foot = '邮件里的链接 24 小时内有效，点开会让你设新密码。';
+  }else if(CL.gate === "recover"){
+    b = '<div class="gf"><div class="lbl">新密码<em>至少 6 位</em></div>' +
           '<input id="gPwd" type="password" autocomplete="new-password" placeholder="设一个新的密码"></div>' +
         '<div class="gerr" id="gErr"></div>' +
-        '<button class="btn" id="gGo">设新密码并登录</button>' +
-        '<div class="glks"><button id="gAlt" type="button">返回登录</button></div>';
-    foot = '重设密码走邮箱，手机号注册的账号暂时改不了密码，注册时建议填邮箱。';
+        '<button class="btn" id="gGo">设新密码并登录</button>';
+    foot = '设好之后，用新密码登录一次。';
   }else{
-    b = '<div class="gf"><div class="lbl">账号</div>' +
-          '<input id="gAcc" autocomplete="username" placeholder="邮箱或手机号"></div>' +
+    b = '<div class="gf"><div class="lbl">邮箱</div>' +
+          '<input id="gAcc" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"></div>' +
         '<div class="gf"><div class="lbl">密码</div>' +
           '<input id="gPwd" type="password" autocomplete="current-password" placeholder="密码"></div>' +
         '<div class="gerr" id="gErr"></div>' +
@@ -12125,8 +12125,6 @@ function paintGate(){
   };
   var signup = $("gToSignup");
   if(signup) signup.onclick = function(){ openGate("signup"); };
-  var out = $("gOut");
-  if(out) out.onclick = function(){ doSignOut(); };
   var localBtn = $("gLocal");
   if(localBtn) localBtn.onclick = function(){
     closeGate();
@@ -12135,9 +12133,7 @@ function paintGate(){
     applyRoleUI(); renderBackup();
     toast("本机模式：只存在这台设备，换设备看不到");
   };
-  var send = $("gSend");
-  if(send) send.onclick = sendCode;
-  ["gAcc", "gCode", "gPwd", "gInvite"].forEach(function(id){
+  ["gAcc", "gPwd"].forEach(function(id){
     var e = $(id); if(!e) return;
     e.onkeydown = function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); submitGate(); } };
   });
@@ -12157,149 +12153,94 @@ function startCd(n){
 function tickCd(){
   var b = $("gSend"); if(!b) return;
   if(CL.cd > 0){ b.disabled = true; b.textContent = CL.cd + " 秒后重发"; }
-  else { b.disabled = false; b.textContent = "获取验证码"; }
+  else { b.disabled = false; b.textContent = "重新发送"; }
 }
 function btnBusy(on, txt){
   var b = $("gGo"); if(!b) return;
+  var idle = CL.gate === "reset" ? "发送重置邮件"
+    : CL.gate === "signup" ? "注册"
+    : CL.gate === "recover" ? "设新密码并登录" : "登录";
   b.disabled = !!on;
-  b.textContent = on ? (txt || "处理中…")
-    : (CL.gate === "reset" ? "设新密码并登录" : (CL.gate === "signup" ? "注册并登录" : (CL.gate === "invite" ? "绑定并进入" : "登录")));
+  b.textContent = on ? (txt || "处理中…") : idle;
 }
 function authErr(e){
   if(!e) return "出错了，再试一次";
-  var k = e.kind || "", m = e.message || "";
-  if(k === "network" || k === "backend-unavailable") return "连不上云服务，检查网络后重试";
-  if(k === "unauthenticated" || k === "invalid_grant") return "账号或密码不对";
+  var m = String(e.message || e.error_description || e.msg || "");
+  var low = m.toLowerCase();
+  if(low.indexOf("invalid login credentials") >= 0) return "邮箱或密码不对";
+  if(low.indexOf("email not confirmed") >= 0) return "邮箱还没确认，先去收件箱点确认链接";
+  if(low.indexOf("user already registered") >= 0) return "这个邮箱已经注册过，直接登录，或点「忘记密码」";
+  if(low.indexOf("already been registered") >= 0) return "这个邮箱已经注册过，直接登录，或点「忘记密码」";
+  if(low.indexOf("password should be at least") >= 0 || low.indexOf("password too short") >= 0) return "密码太短，至少 6 位";
+  if(low.indexOf("rate limit") >= 0 || low.indexOf("too many") >= 0 || low.indexOf("for security purposes") >= 0) return "邮件发得太频繁，等一分钟再试";
+  if(low.indexOf("fetch") >= 0 || low.indexOf("network") >= 0 || low.indexOf("failed") >= 0) return "连不上云服务，检查网络后重试";
+  if(low.indexOf("email address") >= 0 && low.indexOf("invalid") >= 0) return "这个邮箱收不到信（邮箱服务商拒收），换一个常用的：QQ、163、Gmail 都行";
+  if(low.indexOf("invalid email") >= 0) return "邮箱格式不对，检查一下";
   return m || "出错了，再试一次";
 }
-
-function sendCode(){
-  if(CL.busy) return;
-  if(CL.gate === "signup"){
-    var ic = gv("gInvite");
-    if(ic.length < 4){ gErr("先填内测邀请码"); return; }
-    inviteCheck(ic).then(function(valid){
-      if(!valid){ gErr("邀请码不对或已经用过，换一个"); return; }
-      doSendCode();
-    });
-    return;
-  }
-  doSendCode();
-}
-function doSendCode(){
-  if(CL.busy) return;
-  if(!CL.on || !CL.client){ gErr("云服务没连上，刷新页面再试"); return; }
-  var acc = gv("gAcc"), kind = idKind(acc);
-  if(!kind){ gErr("账号要填邮箱或 11 位手机号"); return; }
-  if(CL.gate === "reset" && kind !== "email"){ gErr("重设密码只支持邮箱账号"); return; }
-  var a = CL.client.auth, btn = $("gSend");
-  if(btn){ btn.disabled = true; btn.textContent = "发送中…"; }
-  gErr("");
-  var p;
-  if(CL.gate === "reset"){
-    p = a.resetPasswordForEmail(acc).then(function(r){
-      if(r.error) throw r.error;
-      CL.pend = { kind:"reset", acc:acc, handle:(r.data || {}) };
-    });
-  }else{
-    var payload = kind === "phone" ? { phone:acc } : { email:acc };
-    p = a.sendOtp(payload).then(function(r){
-      if(r.error) throw r.error;
-      var d = r.data || {};
-      CL.pend = { kind:kind, acc:acc, vid:d.verificationId, existing:!!d.isExistingUser,
-        invite: CL.gate === "signup" ? gv("gInvite") : "" };
-    });
-  }
-  p.then(function(){
-    if(CL.pend && CL.pend.existing && CL.gate === "signup"){
-      openGate("login");
-      var e2 = $("gAcc"); if(e2) e2.value = acc;
-      gErr("这个账号之前注册过，直接输密码登录" + (kind === "email" ? "；忘了就点「忘记密码」。" : "。"));
-      return;
-    }
-    gErr(CL.gate === "reset" ? "验证码已发到邮箱，填进来设新密码。" : "验证码已发出，5 分钟内有效。", true);
-    startCd(60);
-  }, function(e){
-    gErr(authErr(e));
-    var b2 = $("gSend"); if(b2){ b2.disabled = false; b2.textContent = "获取验证码"; }
-  });
-}
+function sendCode(){}
+function doSendCode(){}
 
 function submitGate(){
   if(CL.busy) return;
   if(!CL.on || !CL.client){ gErr("云服务没连上，刷新页面再试"); return; }
   var a = CL.client.auth;
-  var acc = gv("gAcc"), pwd = gv("gPwd"), code = gv("gCode");
+  var acc = gv("gAcc").toLowerCase(), pwd = gv("gPwd");
 
-  if(CL.gate === "invite"){
-    var ic = gv("gInvite");
-    if(ic.length < 4){ gErr("邀请码至少 4 位"); return; }
-    CL.busy = true; btnBusy(true, "校验中…");
-    inviteRedeem(ic).then(function(res){
-      CL.busy = false; btnBusy(false);
-      if(res === "ok" || res === "already"){ enterApp(); return; }
-      if(res === "used"){ gErr("这个邀请码已经用过了，换一个"); return; }
-      if(res === "invalid"){ gErr("邀请码不对，检查大小写和横杠"); return; }
-      gErr("校验没连上，稍后再试");
-    });
-    return;
-  }
-
-  if(CL.gate === "login"){
-    var k = idKind(acc);
-    if(!k){ gErr("账号要填邮箱或 11 位手机号"); return; }
+  if(CL.gate === "recover"){
     if(pwd.length < 6){ gErr("密码至少 6 位"); return; }
-    CL.busy = true; btnBusy(true, "登录中…");
-    var cred = k === "phone" ? { phone:acc, password:pwd } : { email:acc, password:pwd };
-    a.signInWithPassword(cred).then(function(r){
+    CL.busy = true; btnBusy(true, "设置中…");
+    a.updateUser({ password: pwd }).then(function(r){
       CL.busy = false; btnBusy(false);
       if(r.error){ gErr(authErr(r.error)); return; }
-      if(!r.data || !r.data.user){ gErr("登录没拿到身份，再试一次"); return; }
-      signedIn(r.data);
+      try{ if(location.hash) history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+      toast("密码已更新");
+      openGate("login");
+      var e2 = $("gAcc"); if(e2 && e2.value) {} 
+      gErr("新密码设好了，用它登录一次", true);
     }, function(e){ CL.busy = false; btnBusy(false); gErr(authErr(e)); });
     return;
   }
 
-  if(!CL.pend || CL.pend.acc !== acc){
-    gErr("先给这个账号点一次「获取验证码」，再填验证码"); return;
-  }
-  if(!/^\d{4,8}$/.test(code)){ gErr("验证码是数字，看下邮箱或短信"); return; }
-  if(pwd.length < 6){ gErr("密码至少 6 位"); return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(acc)){ gErr("填一个完整的邮箱地址"); return; }
 
-  CL.busy = true; btnBusy(true, CL.gate === "reset" ? "重设中…" : "注册中…");
-  var pr;
-  if(CL.gate === "reset"){
-    var h = CL.pend.handle;
-    if(!h || typeof h.updateUser !== "function"){
+  if(CL.gate === "login"){
+    if(pwd.length < 6){ gErr("密码至少 6 位"); return; }
+    CL.busy = true; btnBusy(true, "登录中…");
+    a.signInWithPassword({ email: acc, password: pwd }).then(function(r){
       CL.busy = false; btnBusy(false);
-      gErr("重设通道没准备好，重新点一次「发送验证码」"); return;
-    }
-    pr = h.updateUser({ nonce:code, password:pwd }).then(function(r){
-      if(r.error) throw r.error;
-      return r.data;
-    });
-  }else{
-    var v = { verificationId:CL.pend.vid, isExistingUser:CL.pend.existing, token:code, password:pwd };
-    if(CL.pend.kind === "phone") v.phone = acc; else v.email = acc;
-    pr = a.verifyOtp(v).then(function(r){
-      if(r.error) throw r.error;
-      return r.data;
-    });
+      if(r.error){ gErr(authErr(r.error)); return; }
+      var u = r.data && (r.data.user || (r.data.session && r.data.session.user));
+      if(!u){ gErr("登录没拿到身份，再试一次"); return; }
+      signedIn({ user: u });
+    }, function(e){ CL.busy = false; btnBusy(false); gErr(authErr(e)); });
+    return;
   }
-  pr.then(function(sess){
+
+  if(CL.gate === "reset"){
+    CL.busy = true; btnBusy(true, "发送中…");
+    var back = location.origin + location.pathname;
+    a.resetPasswordForEmail(acc, { redirectTo: back }).then(function(r){
+      CL.busy = false; btnBusy(false);
+      if(r.error){ gErr(authErr(r.error)); return; }
+      gErr("重置邮件已发到 " + acc + "，点里面的链接设新密码。没收到就翻一下垃圾箱。", true);
+    }, function(e){ CL.busy = false; btnBusy(false); gErr(authErr(e)); });
+    return;
+  }
+
+  // 注册
+  if(pwd.length < 6){ gErr("密码至少 6 位"); return; }
+  CL.busy = true; btnBusy(true, "注册中…");
+  var back2 = location.origin + location.pathname;
+  a.signUp({ email: acc, password: pwd, options: { emailRedirectTo: back2 } }).then(function(r){
     CL.busy = false; btnBusy(false);
-    var invCode = (CL.pend && CL.pend.invite) || "";
-    CL.pend = null; clearInterval(CL.cdT); CL.cd = 0;
-    if(sess && sess.user){ afterAuth(sess, invCode); return; }
-    a.getSession().then(function(r){
-      if(r && r.data && r.data.user){ afterAuth(r.data, invCode); return; }
-      openGate("login");
-      var e2 = $("gAcc"); if(e2) e2.value = acc;
-      gErr("注册好了，用刚才设的密码登录一次");
-    });
-  }, function(e){
-    CL.busy = false; btnBusy(false); gErr(authErr(e));
-  });
+    if(r.error){ gErr(authErr(r.error)); return; }
+    var s = r.data && r.data.session;
+    if(s && s.user){ signedIn({ user: s.user }); return; }
+    openGate("login");
+    var e2 = $("gAcc"); if(e2) e2.value = acc;
+    gErr("确认邮件已发到 " + acc + "，点邮件里的链接后回来登录。没收到就翻一下垃圾箱。", true);
+  }, function(e){ CL.busy = false; btnBusy(false); gErr(authErr(e)); });
 }
 
 function doSignOut(){
