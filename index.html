@@ -6966,6 +6966,7 @@ function shopRowOf(it, state){
     memo: it.note || null,
     xy_url: it.xyUrl || null,
     flaws: (it.flt && it.flt.length) ? it.flt.join("、") : null,
+    free_ship: !!it.fs,
     sort: 0,
     updated_at: new Date().toISOString()
   };

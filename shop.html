@@ -238,12 +238,12 @@ var CFG = {
   sub: "中古谷子 · 一件一图 · 有货就发",
   imgBase: "",
   xianyu: "https://m.tb.cn/h.jFE4RkA?tk=nWmg6MajeP0",
-  shipNote: "",   // 邮费说明，例如「普通地区 ¥8/1kg 起，续重 ¥3/kg」；留空显示「另算，下单前确认」
+  shipNote: "非偏远 ¥8 起；东北三省、海南 ¥12/1kg 起（续重 ¥5/kg）；新疆、西藏、甘肃、青海、宁夏、内蒙古另算。非寄售单件满 99 包非偏；同一寄售者合并满 99 包非偏",
   contact: "",    // 店主联系方式，例如「微信 gusi_home」
   notice: ""      // 公告，例如「12/20 起暂停发货，订单顺延」
 };
 
-var SEL = "item_key,code,title,ip,motif,chara,cat,grade,price,qty,memo,img,xy_url,flaws,sort,updated_at";
+var SEL = "item_key,code,title,ip,motif,chara,cat,grade,price,qty,memo,img,xy_url,flaws,free_ship,sort,updated_at";
 var PRICE = [["","全部"],["0-20","¥20 以下"],["20-50","¥20–50"],["50-100","¥50–100"],["100-","¥100 以上"]];
 var SORTS = ["最新","价格低到高","价格高到低"];
 var CKEY = "gshop_cart_v1";
@@ -536,12 +536,17 @@ function openDetail(key){
   if(!r) return;
   CURKEY = key;
 
+  var g = r.grade || "";
+  var isMint = /全新/.test(g);
+  var isMid = /中古/.test(g);
+  var typeText = isMint ? "全新未拆" : (isMid ? "中古" : "");
+  var flawText = r.flaws || (isMint ? "官瑕/厂瑕" : (isMid ? "中古品质" : "未标注"));
   var pairs = [
     ["编号", r.code, 1], ["IP / 作品", r.ip], ["柄图", r.motif], ["角色", r.chara],
-    ["品类", r.cat], ["成色", r.grade], ["瑕疵", r.flaws || "无"],
+    ["品类", r.cat], ["类型", typeText], ["成色", g && g !== typeText ? g : ""], ["瑕疵", flawText],
     ["库存", Number(r.qty) > 1 ? r.qty + " 件" : "1 件"],
     ["状态", "在库"],
-    ["邮费", CFG.shipNote || "另算，下单前确认"],
+    ["邮费", r.free_ship ? "包邮" : "非偏远 ¥8 起"],
     ["上架", fmtDate(r.updated_at)]
   ];
   var kv = pairs.filter(function(p){ return p[1]; }).map(function(p){
@@ -569,6 +574,7 @@ function openDetail(key){
       '<div class="sh-p">' + money(r.price) + '</div>' +
       '<dl class="kv">' + kv + '</dl>' +
       (r.memo ? '<p class="sh-memo"><b>备注：</b>' + esc(r.memo) + '</p>' : '') +
+      (!r.free_ship && CFG.shipNote ? '<p class="sh-note" style="text-align:left;line-height:1.7">运费：' + esc(CFG.shipNote) + '</p>' : '') +
       '<p class="sh-note">' + note + '</p>' +
     '</div>' +
     '<div class="sh-ft">' + act + '</div>';
