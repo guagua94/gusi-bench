@@ -5139,6 +5139,8 @@ function initLedger(){
     else if(act === "track") editTrack(it);
     else if(act === "sold") toggleSold(it);
     else if(act === "keep") toggleKeep(it);
+    else if(act === "shop") toggleShop(it);
+    else if(act === "xyurl") editXyUrl(it);
     else if(act === "note") editNote(it);
     else if(act === "xy"){
       it.xy = !it.xy;
@@ -5449,6 +5451,9 @@ function openSheet(it){
           : (shoot.done + "/" + shoot.all + " 张 · 还差 " + (shoot.all - shoot.done) + " 张 · 点去拍"),
           "shoot", shoot.full ? "" : "off") +
       row("闲鱼", it.xy ? "已上架" : "未上架", "xy", it.xy ? "" : "off") +
+      row("闲鱼链接", it.xyUrl ? shortUrl(it.xyUrl) : "未填 · 点开粘贴", "xyurl", it.xyUrl ? "" : "off") +
+      row("店铺", sold ? "已下架（售出）" : (it.shopOn ? "已上架 · 点开下架" : "未上架 · 点开上架"), "shop",
+          sold ? "off" : (it.shopOn ? "" : "off")) +
       row("状态", sold ? "已售出 · 退回在库" : "在库 · 标记已售", "sold") +
       row("自留", keepOf(it)
           ? (sold ? "已售出 · 点开改回自留" : "自己留着 · 点开改回可卖")
@@ -6842,6 +6847,7 @@ function toggleSold(it){
         it.keep = false;                        // 卖掉了就不再是自留
         it.shipped = !!it.track;                 // 已经有单号就算发过了
         settleOnSold(it);
+        if(it.shopOn) shopSet(it, "sold", true);
         afterEdit(it, "已标记售出 " + money0(it.price));
       }
     });
@@ -6862,6 +6868,7 @@ function toggleSold(it){
       it.keep = false;
       it.shipped = !!it.track;
       settleOnSold(it);
+      if(it.shopOn) shopSet(it, "sold", true);
       afterEdit(it, "已标记售出 " + money0(p));
     }
   });
@@ -6892,6 +6899,25 @@ function editTrack(it){
   });
 }
 
+function shortUrl(u){
+  u = String(u || "");
+  return u.length > 34 ? u.slice(0, 31) + "…" : u;
+}
+function editXyUrl(it){
+  uiAsk({
+    title: "这件在平台的链接",
+    sub: it.code,
+    value: it.xyUrl || "",
+    placeholder: "粘贴闲鱼链接或口令，留空清除",
+    okText: "保存",
+    onOk: function(v){
+      var u = String(v || "").trim();
+      it.xyUrl = u;
+      afterEdit(it, u ? "链接已保存" : "链接已清除");
+      if(it.shopOn && CL && CL.on) shopSet(it, "listed", true);
+    }
+  });
+}
 function editNote(it){
   uiAsk({
     title: "备注",
@@ -6904,6 +6930,51 @@ function editNote(it){
       afterEdit(it, it.note ? "备注已保存" : "备注已清除");
     }
   });
+}
+
+/* ---------- 店铺上架：只把公开字段写进 guci_shop，成本/客户/备注不出后台 ---------- */
+function shopTitleOf(it){
+  return [it.ip, it.motif, it.chara].filter(Boolean).join("·") || it.code || "";
+}
+function shopRowOf(it, state){
+  return {
+    item_key: itemKey(it),
+    code: it.code || "",
+    title: shopTitleOf(it),
+    ip: it.ip || null,
+    motif: it.motif || null,
+    chara: it.chara || null,
+    cat: catName(it.cat) || null,
+    grade: it.grade || null,
+    price: Number(it.price || 0),
+    qty: Number(it.qty || 1),
+    state: state || (String(it.status || "") === "已售出" ? "sold" : "listed"),
+    memo: it.note || null,
+    xy_url: it.xyUrl || null,
+    sort: 0,
+    updated_at: new Date().toISOString()
+  };
+}
+function shopSet(it, state, quiet){
+  if(!CL.on || !CL.client || !CL.client.database){ if(!quiet) toast("先登录，店铺要连着云才能上架"); return; }
+  var db = CL.client.database;
+  db.from("guci_shop").upsert(shopRowOf(it, state)).then(function(r){
+    if(r.error){
+      var m = String(r.error.message || "");
+      toast(/PGRST|does not exist|relation/i.test(m) ? "店铺表还没建，先跑建表脚本" : "店铺没更新成功，稍后再试");
+      return;
+    }
+    it.shopOn = (state === "listed");
+    save(); render();
+    if(quiet) return;
+    toast(state === "listed" ? "已上架到店铺" : state === "sold" ? "已从店铺下架（售出）" : "已从店铺下架");
+  });
+}
+function toggleShop(it){
+  if(String(it.status || "") === "已售出"){ toast("已售出的件先退回在库再上架"); return; }
+  if(it.shopOn){ shopSet(it, "hidden"); return; }
+  if(!(it.price > 0)){ toast("先在台账里填售价，再上架"); return; }
+  shopSet(it, "listed");
 }
 
 function delItem(id){
