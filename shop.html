@@ -26,6 +26,15 @@ body{
 
 .nt{margin:10px 0 0;padding:10px 13px;background:#fdf4e5;border:1px solid #f0dfc5;border-radius:12px;font-size:13px;line-height:1.65;color:#7a5a33}
 .nt b{color:var(--brand);font-weight:600}
+.nt{cursor:pointer}
+.nt-more{color:var(--brand);font-weight:600;white-space:nowrap}
+.nt-p{font-size:14px;line-height:1.85;margin:0 0 14px;color:#4a4038}
+.nt-p:last-child{margin-bottom:0}
+.img-thumbs{display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px;-webkit-overflow-scrolling:touch}
+.img-thumbs[hidden]{display:none}
+.img-thumbs button{flex:0 0 54px;width:54px;height:54px;padding:0;border:2px solid transparent;border-radius:9px;overflow:hidden;background:none;cursor:pointer}
+.img-thumbs button.on{border-color:var(--brand)}
+.img-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .bar{position:sticky;top:0;z-index:20;background:linear-gradient(var(--bg) 76%,rgba(247,242,234,.86));padding:6px 0 9px}
 .search input{
   width:100%;height:44px;border:1px solid var(--line);background:var(--card);
@@ -235,12 +244,19 @@ var CFG = {
   url: "https://hkbwepzfsfwxgoltdcno.supabase.co",
   key: "sb_publishable_Gs7nhB7GeWCpsxItClsGuw_DKz2jZQZ",
   name: "谷饲研究所 · 小卖部",
-  sub: "中古谷子 · 一件一图 · 有货就发",
+  sub: "微信 JmMoon_94；闲鱼 xy372932613591\n" +
+       "📢 一件一图·所见即所得｜默认周一发货｜非偏远满 ¥99 包邮｜未上闲鱼的戳我开专拍",
   imgBase: "",
   xianyu: "https://m.tb.cn/h.jFE4RkA?tk=nWmg6MajeP0",
   shipNote: "非偏远 ¥8 起；东北三省、海南 ¥12/1kg 起（续重 ¥5/kg）；新疆、西藏、甘肃、青海、宁夏、内蒙古另算。非寄售单件满 99 包非偏；同一寄售者合并满 99 包非偏",
   contact: "",    // 店主联系方式，例如「微信 gusi_home」
-  notice: ""      // 公告，例如「12/20 起暂停发货，订单顺延」
+  notice: "📢 欢迎光临谷饲研究所小卖部～\n" +
+          "本店的谷子都持证上岗：一个编号一件谷，图就是它的证件照，收到就是你看到的这件。同款？可能在别的编号下打工呢，但照片各拍各的，可别认错了谷～\n" +
+          "🏷 全新未拆的不包官瑕厂瑕；中古的无特殊说明均默认中古品相，具体成色以证件照为准。介意的话，拍前戳我多看两眼细节再决定～\n" +
+          "📦 默认每周一统一发货，有特殊要求请提前说一声。邮费非偏远 ¥8 起（东北三省、海南 ¥12 起，新疆西藏等偏远另算）；非寄售的谷非偏远满 ¥99 包邮；寄售谷认准同一寄售者就能合并凑单。\n" +
+          "🐱🐶 本店员工构成：店主、店主麻麻，以及一猫一狗。人手（和爪）有限，闲鱼上架和照片更新都比较慢，还请多担待。\n" +
+          "🛒 已经上了闲鱼的，直接点跳转下单；还没上的戳我开专拍：微信 JmMoon_94，闲鱼 xy372932613591（主页传送门在「怎么买」页，点一下就到我店里）。\n" +
+          "💬 有啥拿不准的随时来问，看实拍、问成色都行，问几句又不收费，别不好意思～"
 };
 
 var SEL = "item_key,code,title,ip,motif,chara,cat,grade,price,qty,memo,img,xy,xy_url,flaws,free_ship,sort,updated_at";
@@ -545,6 +561,44 @@ function closeSheet(){
   }
 }
 
+/* 多图：主图 = img/编号.jpg，附图 编号-2 … -6 存在就自动挂上，点小图切换 */
+function loadThumbs(r, main){
+  if(String(r.img || "").trim()) return;            // 自己填了图床链接：只认那一张
+  var tb0 = $("shThumbs");
+  if(!tb0 || !/^img\//i.test(String(main))) return;
+  var slots = {}; slots[1] = { u: main, i: 1 };
+  var pending = 0;
+  function flush(){
+    if(pending > 0) return;
+    var list = Object.keys(slots).map(function(k){ return slots[k]; })
+      .sort(function(a, b){ return a.i - b.i; });
+    var tb = $("shThumbs");
+    if(!tb || list.length < 2) return;
+    tb.innerHTML = list.map(function(x, idx){
+      return '<button data-img="' + esc(x.u) + '"' + (idx === 0 ? ' class="on"' : '') +
+        ' aria-label="第 ' + (idx + 1) + ' 张"><img src="' + esc(x.u) + '" alt=""></button>';
+    }).join("");
+    tb.hidden = false;
+    tb.onclick = function(e){
+      var b = e.target.closest ? e.target.closest("[data-img]") : null;
+      if(!b) return;
+      var m = $("shMain");
+      if(m) m.src = b.getAttribute("data-img");
+      Array.prototype.forEach.call(tb.querySelectorAll("button"), function(x){
+        x.classList.toggle("on", x === b);
+      });
+    };
+  }
+  [2,3,4,5,6].forEach(function(i){
+    var u = String(main).replace(/\.jpg$/i, "-" + i + ".jpg");
+    pending++;
+    var probe = new Image();
+    probe.onload = function(){ slots[i] = { u: u, i: i }; pending--; flush(); };
+    probe.onerror = function(){ pending--; flush(); };
+    probe.src = u;
+  });
+}
+
 function openDetail(key){
   var r = findItem(key);
   if(!r) return;
@@ -568,22 +622,22 @@ function openDetail(key){
   }).join("");
 
   var url = imgUrl(r);
-  var link = r.xy_url || CFG.xianyu || "";
-  var act = link
-    ? '<a class="btn main" href="' + esc(link) + '" target="_blank" rel="noopener">' +
-      (r.xy_url ? '去平台拍这件' : '去店铺搜编号') + '</a>' +
+  var itemLink = String(r.xy_url || "").trim();
+  var act = itemLink
+    ? '<a class="btn main" href="' + esc(itemLink) + '" target="_blank" rel="noopener">去平台拍这件</a>' +
       '<button class="btn ghost" id="addFromDetail">加入已选</button>'
-    : '<button class="btn main" id="addFromDetail">加入已选</button>' +
-      '<button class="btn ghost" id="copyCode">复制编号</button>';
-  var note = link
-    ? (r.xy_url ? "点上面的按钮直接拍这件，库存以平台为准" : "进店搜这个编号，或者把编号发我")
-    : (CFG.contact ? "联系卖家：" + esc(CFG.contact) : "先加入已选，最后一起发清单给我");
+    : '<button class="btn main" data-copycode="1">联系店主发编号</button>' +
+      '<button class="btn ghost" id="addFromDetail">加入已选</button>';
+  var note = itemLink
+    ? "点上面的按钮直接拍这件，库存以平台为准"
+    : "未上架闲鱼可联系我开专拍" + (CFG.contact ? "（" + esc(CFG.contact) + "）" : "");
 
   var html =
     '<div class="sh-hd"><b>商品详情</b><button class="x" data-close="1" aria-label="关闭">×</button></div>' +
     '<div class="sh-body">' +
-      '<div class="sh-img">' + (url ? '<img src="' + esc(url) + '" alt="" onerror="this.remove()">' : '') +
+      '<div class="sh-img">' + (url ? '<img id="shMain" src="' + esc(url) + '" alt="" onerror="this.remove()">' : '') +
         '<span class="noimg">暂无图</span></div>' +
+      '<div class="img-thumbs" id="shThumbs" hidden></div>' +
       '<h2 class="sh-t">' + esc(r.title || r.code) + '</h2>' +
       '<div class="sh-p">' + money(r.price) + '</div>' +
       '<dl class="kv">' + kv + '</dl>' +
@@ -596,6 +650,7 @@ function openDetail(key){
 
   var dd = $("panel").querySelector("dd[data-copy]");
   if(dd) dd.onclick = function(){ copyText(r.code || r.item_key); };
+  if(url) loadThumbs(r, url);
 }
 
 function openCart(){
@@ -626,13 +681,21 @@ function openCart(){
   openSheet(html, "cart");
 }
 
+function openNotice(){
+  var ps = String(CFG.notice || "").split("\n").map(function(x){ return x.trim(); })
+    .filter(function(x){ return x; });
+  var body = ps.map(function(x){ return '<p class="nt-p">' + esc(x) + '</p>'; }).join("");
+  openSheet('<div class="sh-hd"><b>公告</b><button class="x" data-close="1" aria-label="关闭">×</button></div>' +
+    '<div class="sh-body">' + body + '</div>', "notice");
+}
+
 function openHow(){
   var html = '<div class="sh-hd"><b>怎么买</b><button class="x" data-close="1" aria-label="关闭">×</button></div>' +
     '<div class="sh-body">' +
     '<p class="how-lbl">只买一件</p>' +
     '<ol class="how">' +
-    '<li><b>1</b><span>点开这件，点「去店铺搜编号」，在我店里搜这个编号</span></li>' +
-    '<li><b>2</b><span>懒得搜就点「复制编号」发我，我直接回你链接或收款</span></li>' +
+    '<li><b>1</b><span>点开这件，点「联系店主发编号」，编号会自动复制，发给我就行</span></li>' +
+    '<li><b>2</b><span>已经上了闲鱼的件，点「去平台拍这件」直接在平台下单</span></li>' +
     '</ol>' +
     '<p class="how-lbl">几件一起买</p>' +
     '<ol class="how">' +
@@ -691,6 +754,8 @@ document.addEventListener("click", function(e){
     return;
   }
   if(t.id === "addFromDetail"){ addToCart(CURKEY); return; }
+  var cc = t.closest ? t.closest("[data-copycode]") : null;
+  if(cc){ var ci = findItem(CURKEY); copyText(ci ? (ci.code || ci.item_key) : ""); return; }
   if(t.id === "copyCode"){ var it = findItem(CURKEY); copyText(it ? (it.code || it.item_key) : ""); return; }
   if(t.id === "copyList"){ copyList(); return; }
   if(t.id === "clearCart"){
@@ -729,13 +794,17 @@ document.addEventListener("keydown", function(e){
 
 /* ---------- 启动 ---------- */
 $("nm").textContent = CFG.name;
-$("sb").textContent = CFG.sub;
+$("sb").innerHTML = esc(CFG.sub).replace(/\n/g, "<br>");
 document.title = CFG.name;
 if(CFG.notice || CFG.contact){
   var nt = $("nt");
-  nt.innerHTML = (CFG.notice ? "<b>公告</b>　" + esc(CFG.notice) : "") +
+  var first = String(CFG.notice || "").split("\n").filter(function(x){ return x.trim(); })[0] || "";
+  if(first.length > 42) first = first.slice(0, 42) + "…";
+  nt.innerHTML = (CFG.notice ? "<b>公告</b>　" + esc(first) +
+      ' <span class="nt-more">看全文 ›</span>' : "") +
     (CFG.contact ? (CFG.notice ? "<br>" : "") + "<b>联系我</b>　" + esc(CFG.contact) : "");
   nt.hidden = false;
+  if(CFG.notice) nt.onclick = openNotice;
 }
 loadCart();
 syncCartUI();
