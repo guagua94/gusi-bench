@@ -613,6 +613,9 @@ footer{text-align:center;font-size:11.5px;color:var(--sub);padding:26px 0 10px;l
 .sh-b.plain{text-align:center;color:var(--sub);border:0;padding:11px;margin:2px 0 0}
 .sh-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .sh-grid .sh-b{margin-bottom:0;text-align:center;padding:12px 6px}
+.sseg{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
+.seg{border:1px solid var(--line,#e6e0d6);background:#fff;color:inherit;border-radius:999px;padding:6px 12px;font-size:12px;font-family:inherit}
+.seg b{font-weight:600;margin-left:2px}
 .bs-row{display:flex;gap:8px;align-items:center;width:100%;text-align:left;padding:9px 10px;border:1px solid var(--line,#e6e0d6);border-radius:10px;background:#fff;margin:0 0 8px;font:inherit;color:inherit}
 .bs-row.on{border-color:#d8bfa8;background:#fdf7f0}
 .bs-ck{width:18px;height:18px;flex:0 0 18px;border-radius:5px;border:1px solid #d6cabb;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
@@ -1551,6 +1554,7 @@ button.dt-sum-c:active{background:var(--brand-soft);border-color:#e6cfb8}
     <span class="fchips" id="fltChips" data-page-node-id="fltChipsX1"></span>
   </div>
   <div class="stat" id="stat" data-page-node-id="ruRDEoB6NDQGhW9HuwcmjY"></div>
+  <div class="sseg" id="sseg"></div>
   <div class="lres" id="lres" data-page-node-id="bbH1OUfiJr65CIlTFKYDsb"></div>
   <div class="card" id="pendCard" style="display:none;margin-bottom:12px" data-page-node-id="pendCardX1">
     <div class="head2" data-page-node-id="pendHeadX1">待发货 <em id="pendN" data-page-node-id="pendNX1"></em></div>
@@ -5005,11 +5009,15 @@ function initLedger(){
     }
     if(f.dataset.f === "consign"){ openConsignSheet(); return; }
     if(f.dataset.f === "xyon"){
-      var q2 = $("q");
-      q2.value = "已上架";
+      delete FLT.shop; delete FLT.xy;
+      FLT.xy = {"已上闲鱼": true};
+      clearSearch();
       KIND_VIEW = null;
-      $("qclr").classList.add("on");
       render();
+      return;
+    }
+    if(f.dataset.f === "wait"){
+      segFilter("none", true);
       return;
     }
     var key = f.dataset.f === "pend" ? "待发货"
@@ -6993,6 +7001,20 @@ function toggleShop(it){
   shopSet(it, "listed");
 }
 
+/* ---------- 上架分段：仅店铺 / 仅闲鱼 / 都上 / 都没上 ---------- */
+function segFilter(kind, quiet){
+  delete FLT.shop; delete FLT.xy;
+  if(kind === "onlyshop"){ FLT.shop = {"已上店铺": true}; FLT.xy = {"未上闲鱼": true}; }
+  else if(kind === "onlyxy"){ FLT.shop = {"未上店铺": true}; FLT.xy = {"已上闲鱼": true}; }
+  else if(kind === "both"){ FLT.shop = {"已上店铺": true}; FLT.xy = {"已上闲鱼": true}; }
+  else if(kind === "none"){ FLT.shop = {"未上店铺": true}; FLT.xy = {"未上闲鱼": true}; }
+  clearSearch();
+  KIND_VIEW = null;
+  render();
+}
+function segChip(k, label, n){
+  return '<button class="seg" type="button" data-seg="' + k + '">' + label + ' <b>' + n + '</b></button>';
+}
 /* ---------- 寄售应付：列出寄售件 ---------- */
 function openConsignSheet(){
   var list = S.items.filter(function(it){ return isConsign(it); });
@@ -7132,7 +7154,10 @@ function shopBatchSet(list){
   step();
 }
 document.addEventListener("click", function(e){
-  if(e.target && e.target.id === "batchShop") openShopBatch();
+  if(!e.target) return;
+  if(e.target.id === "batchShop"){ openShopBatch(); return; }
+  var seg = e.target.closest ? e.target.closest("[data-seg]") : null;
+  if(seg) segFilter(seg.getAttribute("data-seg"));
 });
 function delItem(id){
   var it = S.items.filter(function(x){ return x.id === id; })[0];
@@ -7204,6 +7229,8 @@ var FLT_DIMS = [
      if(String(i.status || "") === "已售出") return "已售出";
      return keepOf(i) ? "自留" : "在库";
    }},
+  {k:"shop",   col:"code",  label:"店铺", order:["已上店铺","未上店铺"],
+   val:function(i){ return i.shopOn ? "已上店铺" : "未上店铺"; }},
   {k:"xy",     col:"code",  label:"闲鱼", order:["已上闲鱼","未上闲鱼"],
    val:function(i){ return i.xy ? "已上闲鱼" : "未上闲鱼"; }},
   {k:"price",  col:"price", label:"售价", order:["未定价","低于 ¥10","¥10–20","¥20–30","¥30 以上"],
@@ -7212,7 +7239,7 @@ var FLT_DIMS = [
 // 「筛选」按钮那个总面板只留枚举型的几维：来源 / 品类 / 成色 / 成本 / 定价 / 状态 / 售价。
 // 客户、IP、角色、柄图是随时会冒出几十上百个值的自由文本，铺成一片按钮比搜索框还长，
 // 这几维仍能从表头对应的那一列下拉里去筛（编号列带客户、IP·角色·柄图列带它们）。
-var FLT_ALL = ["src","cat","cond","cost","priced","status","xy","price"];
+var FLT_ALL = ["src","cat","cond","cost","priced","status","shop","xy","price"];
 var FLT_COLS = {
   code:  {label:"编号", dims:["src","cust"], sorts:[["","默认"],["code","编号"]]},
   meta:  {label:"IP · 角色 · 柄图 · 品类", dims:["ip","chara","motif","cat","cond"], sorts:[["","默认"],["t","记入时间"]]},
@@ -7826,11 +7853,27 @@ function render(){
   items.forEach(function(i){ if(i.status !== "已售出" && !i.xy && !keepOf(i)) waiting++; });
   var xyOn = 0;
   items.forEach(function(i){ if(i.xy) xyOn++; });
+  var segN = { onlyshop: 0, onlyxy: 0, both: 0, none: 0 };
+  items.forEach(function(i){
+    if(String(i.status || "") === "已售出" || keepOf(i)) return;
+    var sh1 = !!i.shopOn, xy1 = !!i.xy;
+    if(sh1 && xy1) segN.both++;
+    else if(sh1) segN.onlyshop++;
+    else if(xy1) segN.onlyxy++;
+    else segN.none++;
+  });
   var pendN = 0;
   items.forEach(function(i){ if(isPending(i)) pendN++; });
   var settleN = 0;
   items.forEach(function(i){ if(isUnsettled(i)){ settleN++; conPay += settleOf(i); } });
 
+  var segEl = $("sseg");
+  if(segEl){
+    segEl.innerHTML = segChip("onlyshop", "仅上店铺", segN.onlyshop) +
+      segChip("onlyxy", "仅上闲鱼", segN.onlyxy) +
+      segChip("both", "两边都上", segN.both) +
+      segChip("none", "都没上", segN.none);
+  }
   /* 上半行数件、下半行数钱：两行各自填满，不会剩一格孤零零吊着 */
   var c1 = '<div><div class="mini">' + (kws.length ? "搜到" : ((viewOn || fltOn) ? "筛出" : "件数")) +
       '</div><div class="num">' + n + '</div></div>' +
