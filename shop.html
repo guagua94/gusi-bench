@@ -135,10 +135,10 @@ body{
 .sh-hd .x{width:32px;height:32px;border:0;background:#efe6d9;border-radius:50%;font-size:18px;line-height:1;color:var(--sub);font-family:inherit}
 .sh-body{flex:1 1 auto;overflow:auto;padding:6px 16px 10px;-webkit-overflow-scrolling:touch}
 .sh-img{
-  position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#efe6d9;
+  position:relative;border-radius:12px;overflow:hidden;background:#efe6d9;min-height:150px;
   display:flex;align-items:center;justify-content:center;
 }
-.sh-img img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover}
+.sh-img img{position:relative;z-index:1;max-width:100%;max-height:min(70vh,560px);width:auto;height:auto;object-fit:contain;display:block}
 .sh-t{margin:14px 0 0;font-size:18px;line-height:1.4}
 .sh-p{margin:6px 0 0;font-size:24px;font-weight:600;color:var(--brand)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:14px 0 0;font-size:14px}
@@ -510,7 +510,7 @@ function cardHtml(r){
     : '';
   var sel = CART[r.item_key] ? '<i class="sel">已选 ' + CART[r.item_key] + '</i>' : '';
   return '<article class="card" data-k="' + esc(r.item_key) + '" tabindex="0" role="button">' +
-    '<div class="ph">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" onerror="this.remove()">' : '') +
+    '<div class="ph">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" data-fb="1">' : '') +
     '<span class="noimg">暂无图</span>' + gd + sel +
     '<button class="add" data-add="' + esc(r.item_key) + '" aria-label="加入已选">+</button></div>' +
     '<div class="bd"><h3>' + esc(t) + '</h3><p>' + meta + '</p>' +
@@ -530,6 +530,22 @@ function render(){
     return;
   }
   $("list").innerHTML = rows.map(cardHtml).join("");
+  fixImgs($("list"));
+}
+
+/* 图片回退：编号.jpg 缺失时试 编号-1.jpg（批量改名工具常从 -1 起） */
+function fixImgs(scope){
+  var box = scope || document;
+  var imgs = box.querySelectorAll ? box.querySelectorAll("img[data-fb]") : [];
+  Array.prototype.forEach.call(imgs, function(im){
+    if(im.__fbok) return;
+    im.__fbok = 1;
+    im.addEventListener("error", function(){
+      var s = im.getAttribute("src") || "";
+      if(/-1\.jpg$/i.test(s)){ im.style.display = "none"; return; }
+      im.setAttribute("src", s.replace(/\.jpg$/i, "-1.jpg"));
+    });
+  });
 }
 
 /* ---------- 面板 ---------- */
@@ -543,6 +559,7 @@ function openSheet(html, kind){
   document.body.style.overflow = "hidden";
   var b = p.querySelector(".sh-body");
   if(b) b.scrollTop = 0;
+  fixImgs(p);
   var tbs = document.querySelectorAll(".tabs .tb");
   for(var i = 0; i < tbs.length; i++){
     tbs[i].classList.toggle("on", tbs[i].getAttribute("data-tab") === (kind === "detail" ? "shelf" : kind));
@@ -561,41 +578,54 @@ function closeSheet(){
   }
 }
 
-/* 多图：主图 = img/编号.jpg，附图 编号-2 … -6 存在就自动挂上，点小图切换 */
+/* 多图：主图 = img/编号.jpg（没有就用 编号-1.jpg），附图 编号-2 … -6 存在就挂上 */
 function loadThumbs(r, main){
   if(String(r.img || "").trim()) return;            // 自己填了图床链接：只认那一张
-  var tb0 = $("shThumbs");
-  if(!tb0 || !/^img\//i.test(String(main))) return;
-  var slots = {}; slots[1] = { u: main, i: 1 };
-  var pending = 0;
+  var tb = $("shThumbs");
+  if(!tb || !/^img\//i.test(String(main))) return;
+  var got = {}, pending = 0;
+  function done(){ pending--; if(pending === 0) flush(); }
   function flush(){
-    if(pending > 0) return;
-    var list = Object.keys(slots).map(function(k){ return slots[k]; })
-      .sort(function(a, b){ return a.i - b.i; });
-    var tb = $("shThumbs");
-    if(!tb || list.length < 2) return;
-    tb.innerHTML = list.map(function(x, idx){
-      return '<button data-img="' + esc(x.u) + '"' + (idx === 0 ? ' class="on"' : '') +
-        ' aria-label="第 ' + (idx + 1) + ' 张"><img src="' + esc(x.u) + '" alt=""></button>';
+    var keys = Object.keys(got).map(Number).sort(function(a, b){ return a - b; });
+    if(got[1]){
+      var m = $("shMain");
+      if(m && m.getAttribute("src") !== got[1]) m.setAttribute("src", got[1]);
+    }
+    var t = $("shThumbs");
+    if(!t || keys.length < 2) return;
+    t.innerHTML = keys.map(function(k){
+      return '<button data-img="' + esc(got[k]) + '"' + (k === 1 ? ' class="on"' : '') +
+        ' aria-label="第 ' + k + ' 张"><img src="' + esc(got[k]) + '" alt=""></button>';
     }).join("");
-    tb.hidden = false;
-    tb.onclick = function(e){
+    t.hidden = false;
+    t.onclick = function(e){
       var b = e.target.closest ? e.target.closest("[data-img]") : null;
       if(!b) return;
-      var m = $("shMain");
-      if(m) m.src = b.getAttribute("data-img");
-      Array.prototype.forEach.call(tb.querySelectorAll("button"), function(x){
+      var mm = $("shMain");
+      if(mm) mm.src = b.getAttribute("data-img");
+      Array.prototype.forEach.call(t.querySelectorAll("button"), function(x){
         x.classList.toggle("on", x === b);
       });
     };
   }
+  pending++;
+  var i1 = new Image();
+  i1.onload = function(){ got[1] = main; done(); };
+  i1.onerror = function(){
+    var alt = String(main).replace(/\.jpg$/i, "-1.jpg");
+    var a = new Image();
+    a.onload = function(){ got[1] = alt; done(); };
+    a.onerror = function(){ done(); };
+    a.src = alt;
+  };
+  i1.src = main;
   [2,3,4,5,6].forEach(function(i){
     var u = String(main).replace(/\.jpg$/i, "-" + i + ".jpg");
     pending++;
-    var probe = new Image();
-    probe.onload = function(){ slots[i] = { u: u, i: i }; pending--; flush(); };
-    probe.onerror = function(){ pending--; flush(); };
-    probe.src = u;
+    var im = new Image();
+    im.onload = function(){ got[i] = u; done(); };
+    im.onerror = function(){ done(); };
+    im.src = u;
   });
 }
 
@@ -635,7 +665,7 @@ function openDetail(key){
   var html =
     '<div class="sh-hd"><b>商品详情</b><button class="x" data-close="1" aria-label="关闭">×</button></div>' +
     '<div class="sh-body">' +
-      '<div class="sh-img">' + (url ? '<img id="shMain" src="' + esc(url) + '" alt="" onerror="this.remove()">' : '') +
+      '<div class="sh-img">' + (url ? '<img id="shMain" src="' + esc(url) + '" alt="" data-fb="1">' : '') +
         '<span class="noimg">暂无图</span></div>' +
       '<div class="img-thumbs" id="shThumbs" hidden></div>' +
       '<h2 class="sh-t">' + esc(r.title || r.code) + '</h2>' +
