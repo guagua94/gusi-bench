@@ -243,12 +243,12 @@ var CFG = {
   notice: ""      // 公告，例如「12/20 起暂停发货，订单顺延」
 };
 
-var SEL = "item_key,code,title,ip,motif,chara,cat,grade,price,qty,memo,img,xy_url,flaws,free_ship,sort,updated_at";
+var SEL = "item_key,code,title,ip,motif,chara,cat,grade,price,qty,memo,img,xy,xy_url,flaws,free_ship,sort,updated_at";
 var PRICE = [["","全部"],["0-20","¥20 以下"],["20-50","¥20–50"],["50-100","¥50–100"],["100-","¥100 以上"]];
 var SORTS = ["最新","价格低到高","价格高到低"];
 var CKEY = "gshop_cart_v1";
 
-var ALL = [], F = { ip: "", cat: "", price: "", kw: "" }, SORT = 0, TID = 0, FLT_OPEN = false;
+var ALL = [], F = { xy: "", ip: "", cat: "", price: "", kw: "" }, SORT = 0, TID = 0, FLT_OPEN = false;
 var CART = {}, SHEET = "", CURKEY = "", ARMED = false;
 
 function $(id){ return document.getElementById(id); }
@@ -390,9 +390,14 @@ function load(){
   box.innerHTML = h;
   $("cnt").textContent = "";
 
-  var url = String(CFG.url).replace(/\/+$/, "") + "/rest/v1/guci_shop?select=" + SEL +
-            "&state=eq.listed&order=sort.asc,updated_at.desc&limit=500";
-  fetch(url, { headers: { apikey: CFG.key, Authorization: "Bearer " + CFG.key } })
+  loadRows(SEL, true);
+}
+function shopUrl(sel){
+  return String(CFG.url).replace(/\/+$/, "") + "/rest/v1/guci_shop?select=" + sel +
+         "&state=eq.listed&order=sort.asc,updated_at.desc&limit=500";
+}
+function loadRows(sel, canRetry){
+  fetch(shopUrl(sel), { headers: { apikey: CFG.key, Authorization: "Bearer " + CFG.key } })
     .then(function(r){
       if(!r.ok) return r.text().then(function(t){ throw new Error(t.slice(0, 200)); });
       return r.json();
@@ -403,7 +408,13 @@ function load(){
       buildFlt();
       render();
     })
-    .catch(function(e){ fail(e); });
+    .catch(function(e){
+      var msg = String((e && e.message) || e || "");
+      if(canRetry && sel.indexOf(",xy,") >= 0 && /column|42703|does not exist/i.test(msg)){
+        return loadRows(sel.replace(",xy,", ","), false);
+      }
+      fail(e);
+    });
 }
 function fail(e){
   var msg = String((e && e.message) || e || "");
@@ -425,6 +436,7 @@ function inPrice(p){
 function filtered(){
   var kw = F.kw.trim().toLowerCase();
   var out = ALL.filter(function(r){
+    if(F.xy === "xy" && !(r.xy === true || String(r.xy_url || "").trim())) return false;
     if(F.ip && r.ip !== F.ip) return false;
     if(F.cat && r.cat !== F.cat) return false;
     if(F.price && !inPrice(r.price)) return false;
@@ -453,6 +465,7 @@ function buildFlt(){
   var ips = uniq(ALL.map(function(r){ return r.ip; }).filter(Boolean));
   var cats = uniq(ALL.map(function(r){ return r.cat; }).filter(Boolean));
   var h = "";
+  h += group("渠道", [["", "全部"], ["xy", "已上闲鱼"]], F.xy, "xy");
   if(ips.length) h += group("IP / 作品", [["", "全部"]].concat(ips.map(function(x){ return [x, x]; })), F.ip, "ip");
   if(cats.length) h += group("品类", [["", "全部"]].concat(cats.map(function(x){ return [x, x]; })), F.cat, "cat");
   h += group("价格", PRICE, F.price, "price");
@@ -463,6 +476,7 @@ function buildFlt(){
 }
 function badge(){
   var n = 0;
+  if(F.xy) n++;
   if(F.ip) n++;
   if(F.cat) n++;
   if(F.price) n++;
@@ -698,7 +712,7 @@ document.addEventListener("click", function(e){
 
   if(t.id === "retry"){ load(); return; }
   if(t.id === "clr"){
-    F = { ip: "", cat: "", price: "", kw: "" };
+    F = { xy: "", ip: "", cat: "", price: "", kw: "" };
     $("kw").value = "";
     buildFlt();
     render();

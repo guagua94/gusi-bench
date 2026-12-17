@@ -6973,6 +6973,7 @@ function shopRowOf(it, state){
     state: state || (String(it.status || "") === "已售出" ? "sold" : "listed"),
     memo: it.note || null,
     xy_url: it.xyUrl || null,
+    xy: !!it.xy,
     flaws: (it.flt && it.flt.length) ? it.flt.join("、") : null,
     free_ship: !!it.fs,
     sort: 0,
@@ -7064,14 +7065,13 @@ function openShopBatch(){
   var cand = S.items.filter(function(it){
     return String(it.status || "") !== "已售出" && !it.shopOn && Number(it.price || 0) > 0 && !keepOf(it);
   });
-  if(!cand.length){ toast("没有待上架的件：先把售价填上，再回来批量上架"); return; }
   cand.sort(function(a, b){ return String(a.code || "").localeCompare(String(b.code || "")); });
   var picked = {};
   cand.forEach(function(it){ picked[it.id] = true; });
   renderBatchSheet(cand, picked);
 }
 function renderBatchSheet(cand, picked){
-  var rows = cand.map(function(it){
+  var rows = !cand.length ? '<div class="sh-s" style="padding:12px 2px">现在没有待上架的件；已经上过店铺的件可以用下面的按钮刷新标记。</div>' : cand.map(function(it){
     return '<button class="bs-row' + (picked[it.id] ? " on" : "") + '" data-bs="' + it.id + '">' +
       '<span class="bs-ck">✓</span>' +
       '<span style="flex:1;min-width:0;text-align:left">' +
@@ -7090,6 +7090,7 @@ function renderBatchSheet(cand, picked){
       '<button class="sh-b plain" id="bsNone" style="flex:1">全不选</button>' +
     '</div>' +
     '<div style="max-height:44vh;overflow:auto;padding-right:2px">' + rows + '</div>' +
+    '<button class="sh-b plain" id="bsXy" style="width:100%;margin-bottom:8px">同步「已上闲鱼」标记到店铺</button>' +
     '<div class="sh-row">' +
       '<button class="sh-b plain" data-cancel="1">取消</button>' +
       '<button class="sh-b primary" id="bsGo">上架选中</button>' +
@@ -7121,6 +7122,7 @@ function renderBatchSheet(cand, picked){
       upd();
       return;
     }
+    if(t.id === "bsXy"){ closeSheet(); shopSyncXy(); return; }
     if(t.id === "bsGo"){
       var list = cand.filter(function(it){ return picked[it.id]; });
       if(!list.length){ toast("至少选一件"); return; }
@@ -7132,6 +7134,29 @@ function renderBatchSheet(cand, picked){
     var mk = t.closest ? t.closest(".mask") : null;
     if(mk) closeSheet();
   };
+}
+function shopSyncXy(){
+  if(!CL.on || !CL.client || !CL.client.database){ toast("先登录，店铺要连着云才能同步"); return; }
+  var list = S.items.filter(function(it){
+    return it.shopOn && it.xy && String(it.status || "") !== "已售出";
+  });
+  if(!list.length){ toast("没有已上闲鱼且已上店铺的件"); return; }
+  var db = CL.client.database, total = list.length, done = 0, fail = 0, q = list.slice();
+  toast("开始同步 " + total + " 件…");
+  function step(){
+    if(!q.length){
+      toast("同步完成 " + done + " 件" + (fail ? "，失败 " + fail + " 件" : ""));
+      save(); render();
+      return;
+    }
+    var it = q.shift();
+    db.from("guci_shop").upsert(shopRowOf(it, "listed")).then(function(r){
+      if(r && r.error) fail++; else done++;
+      toast("正在同步 " + (done + fail) + " / " + total);
+      step();
+    });
+  }
+  step();
 }
 function shopBatchSet(list){
   var db = CL.client.database, total = list.length, done = 0, fail = 0, queue = list.slice();
