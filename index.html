@@ -613,6 +613,10 @@ footer{text-align:center;font-size:11.5px;color:var(--sub);padding:26px 0 10px;l
 .sh-b.plain{text-align:center;color:var(--sub);border:0;padding:11px;margin:2px 0 0}
 .sh-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .sh-grid .sh-b{margin-bottom:0;text-align:center;padding:12px 6px}
+.bs-row{display:flex;gap:8px;align-items:center;width:100%;text-align:left;padding:9px 10px;border:1px solid var(--line,#e6e0d6);border-radius:10px;background:#fff;margin:0 0 8px;font:inherit;color:inherit}
+.bs-row.on{border-color:#d8bfa8;background:#fdf7f0}
+.bs-ck{width:18px;height:18px;flex:0 0 18px;border-radius:5px;border:1px solid #d6cabb;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
+.bs-row.on .bs-ck{background:var(--brand,#a2582f);border-color:var(--brand,#a2582f)}
 .sh-b.picked{background:var(--brand-soft);border-color:#e6cfb8;color:var(--brand);font-weight:600}
 .sh-b.picked em{color:var(--brand);opacity:.75}
 .sh-f{margin-bottom:12px}
@@ -1543,6 +1547,7 @@ button.dt-sum-c:active{background:var(--brand-soft);border-color:#e6cfb8}
   </div>
   <div class="fbar" id="fbar" data-page-node-id="fbarX1">
     <button class="fb" id="fltBtn" type="button" data-page-node-id="fltBtnX1">筛选</button>
+    <button class="fb" id="batchShop" type="button">批量上架</button>
     <span class="fchips" id="fltChips" data-page-node-id="fltChipsX1"></span>
   </div>
   <div class="stat" id="stat" data-page-node-id="ruRDEoB6NDQGhW9HuwcmjY"></div>
@@ -4998,6 +5003,15 @@ function initLedger(){
       render();
       return;
     }
+    if(f.dataset.f === "consign"){ openConsignSheet(); return; }
+    if(f.dataset.f === "xyon"){
+      var q2 = $("q");
+      q2.value = "已上架";
+      KIND_VIEW = null;
+      $("qclr").classList.add("on");
+      render();
+      return;
+    }
     var key = f.dataset.f === "pend" ? "待发货"
             : (f.dataset.f === "wait" ? "未上架"
             : (f.dataset.f === "settle" ? "待结算" : ""));
@@ -6951,6 +6965,7 @@ function shopRowOf(it, state){
     state: state || (String(it.status || "") === "已售出" ? "sold" : "listed"),
     memo: it.note || null,
     xy_url: it.xyUrl || null,
+    flaws: (it.flt && it.flt.length) ? it.flt.join("、") : null,
     sort: 0,
     updated_at: new Date().toISOString()
   };
@@ -6977,6 +6992,147 @@ function toggleShop(it){
   shopSet(it, "listed");
 }
 
+/* ---------- 寄售应付：列出寄售件 ---------- */
+function openConsignSheet(){
+  var list = S.items.filter(function(it){ return isConsign(it); });
+  if(!list.length){ toast("没有寄售件"); return; }
+  list.sort(function(a, b){ return String(a.code || "").localeCompare(String(b.code || "")); });
+  var inStock = 0, soldSum = 0;
+  var rows = list.map(function(it){
+    var sold = String(it.status || "") === "已售出";
+    var amt = settleOf(it) || 0;
+    if(sold) soldSum += amt; else inStock += amt;
+    return '<button class="bs-row" data-cid="' + it.id + '">' +
+      '<span style="flex:1;min-width:0;text-align:left">' +
+        '<span style="display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+          esc(it.code || "") + " · " + esc(shopTitleOf(it)) + '</span>' +
+        '<span style="display:block;font-size:12px;opacity:.7">' +
+          (it.cust ? esc(it.cust) + " · " : "") + (sold ? "已卖出，待结算 " : "在库，应付 ") + money0(amt) +
+        '</span>' +
+      '</span>' +
+      '<span style="flex:0 0 auto;font-size:12px;opacity:.6">' + (sold ? "待结算" : "在库") + '</span></button>';
+  }).join("");
+  var sh = $("sheet");
+  SHEET_ITEM = null; SHEET_PICK = null; SHEET_OK = null;
+  sh.innerHTML = '<div class="mask"></div><div class="panel">' +
+    '<div class="sh-t">寄售应付</div>' +
+    '<div class="sh-s">共 ' + list.length + ' 件 · 在库应付 ' + money0(inStock) + ' · 待结算 ' + money0(soldSum) + '　点一行看详情</div>' +
+    '<div style="max-height:52vh;overflow:auto;padding-right:2px">' + rows + '</div>' +
+    '<div class="sh-row"><button class="sh-b plain" data-cancel="1">关闭</button></div>' +
+  '</div>';
+  sh.classList.add("on");
+  sh.onclick = function(e){
+    var t = e.target;
+    var row = t.closest ? t.closest("[data-cid]") : null;
+    if(row){
+      var id = row.getAttribute("data-cid");
+      closeSheet();
+      var it2 = S.items.filter(function(x){ return String(x.id) === String(id); })[0];
+      if(it2) openSheet(it2);
+      return;
+    }
+    if(t.closest && t.closest("[data-cancel]")) closeSheet();
+    if(t.closest && t.closest(".mask")) closeSheet();
+  };
+}
+/* ---------- 批量上架到店铺 ---------- */
+function openShopBatch(){
+  if(!CL.on || !CL.client || !CL.client.database){ toast("先登录，店铺要连着云才能上架"); return; }
+  var cand = S.items.filter(function(it){
+    return String(it.status || "") !== "已售出" && !it.shopOn && Number(it.price || 0) > 0 && !keepOf(it);
+  });
+  if(!cand.length){ toast("没有待上架的件：先把售价填上，再回来批量上架"); return; }
+  cand.sort(function(a, b){ return String(a.code || "").localeCompare(String(b.code || "")); });
+  var picked = {};
+  cand.forEach(function(it){ picked[it.id] = true; });
+  renderBatchSheet(cand, picked);
+}
+function renderBatchSheet(cand, picked){
+  var rows = cand.map(function(it){
+    return '<button class="bs-row' + (picked[it.id] ? " on" : "") + '" data-bs="' + it.id + '">' +
+      '<span class="bs-ck">✓</span>' +
+      '<span style="flex:1;min-width:0;text-align:left">' +
+        '<span style="display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+          esc(it.code || "") + " · " + esc(shopTitleOf(it)) + '</span>' +
+        '<span style="display:block;font-size:12px;opacity:.7">售价 ' + money0(it.price || 0) + '</span>' +
+      '</span></button>';
+  }).join("");
+  var sh = $("sheet");
+  SHEET_ITEM = null; SHEET_PICK = null; SHEET_OK = null;
+  sh.innerHTML = '<div class="mask"></div><div class="panel">' +
+    '<div class="sh-t">批量上架到店铺</div>' +
+    '<div class="sh-s">勾选要放上顾客端的件，共 ' + cand.length + ' 件待上架</div>' +
+    '<div style="display:flex;gap:8px;margin:2px 0 10px">' +
+      '<button class="sh-b plain" id="bsAll" style="flex:1">全选</button>' +
+      '<button class="sh-b plain" id="bsNone" style="flex:1">全不选</button>' +
+    '</div>' +
+    '<div style="max-height:44vh;overflow:auto;padding-right:2px">' + rows + '</div>' +
+    '<div class="sh-row">' +
+      '<button class="sh-b plain" data-cancel="1">取消</button>' +
+      '<button class="sh-b primary" id="bsGo">上架选中</button>' +
+    '</div>' +
+  '</div>';
+  sh.classList.add("on");
+  function upd(){
+    var n = 0;
+    cand.forEach(function(it){ if(picked[it.id]) n++; });
+    var go = $("bsGo");
+    if(go) go.textContent = n ? "上架选中 " + n + " 件" : "上架选中";
+  }
+  upd();
+  sh.onclick = function(e){
+    var t = e.target;
+    var row = t.closest ? t.closest("[data-bs]") : null;
+    if(row){
+      var id = row.getAttribute("data-bs");
+      if(picked[id]) delete picked[id]; else picked[id] = true;
+      row.classList.toggle("on", !!picked[id]);
+      upd();
+      return;
+    }
+    if(t.id === "bsAll" || t.id === "bsNone"){
+      var on = t.id === "bsAll";
+      cand.forEach(function(it){ if(on) picked[it.id] = true; else delete picked[it.id]; });
+      var all = sh.querySelectorAll("[data-bs]");
+      for(var i2 = 0; i2 < all.length; i2++) all[i2].classList.toggle("on", !!picked[all[i2].getAttribute("data-bs")]);
+      upd();
+      return;
+    }
+    if(t.id === "bsGo"){
+      var list = cand.filter(function(it){ return picked[it.id]; });
+      if(!list.length){ toast("至少选一件"); return; }
+      closeSheet();
+      shopBatchSet(list);
+      return;
+    }
+    if(t.closest && t.closest("[data-cancel]")) closeSheet();
+    var mk = t.closest ? t.closest(".mask") : null;
+    if(mk) closeSheet();
+  };
+}
+function shopBatchSet(list){
+  var db = CL.client.database, total = list.length, done = 0, fail = 0, queue = list.slice();
+  toast("开始上架 " + total + " 件…");
+  function step(){
+    if(!queue.length){
+      toast("上架完成 " + done + " 件" + (fail ? "，失败 " + fail + " 件" : ""));
+      save(); render();
+      return;
+    }
+    var it = queue.shift();
+    db.from("guci_shop").upsert(shopRowOf(it, "listed")).then(function(r){
+      if(r && r.error) fail++;
+      else { it.shopOn = true; done++; }
+      save();
+      toast("正在上架 " + (done + fail) + " / " + total);
+      step();
+    });
+  }
+  step();
+}
+document.addEventListener("click", function(e){
+  if(e.target && e.target.id === "batchShop") openShopBatch();
+});
 function delItem(id){
   var it = S.items.filter(function(x){ return x.id === id; })[0];
   uiConfirm({
@@ -7047,13 +7203,15 @@ var FLT_DIMS = [
      if(String(i.status || "") === "已售出") return "已售出";
      return keepOf(i) ? "自留" : "在库";
    }},
+  {k:"xy",     col:"code",  label:"闲鱼", order:["已上闲鱼","未上闲鱼"],
+   val:function(i){ return i.xy ? "已上闲鱼" : "未上闲鱼"; }},
   {k:"price",  col:"price", label:"售价", order:["未定价","低于 ¥10","¥10–20","¥20–30","¥30 以上"],
    val:function(i){ return priceBucket(i.price); }}
 ];
 // 「筛选」按钮那个总面板只留枚举型的几维：来源 / 品类 / 成色 / 成本 / 定价 / 状态 / 售价。
 // 客户、IP、角色、柄图是随时会冒出几十上百个值的自由文本，铺成一片按钮比搜索框还长，
 // 这几维仍能从表头对应的那一列下拉里去筛（编号列带客户、IP·角色·柄图列带它们）。
-var FLT_ALL = ["src","cat","cond","cost","priced","status","price"];
+var FLT_ALL = ["src","cat","cond","cost","priced","status","xy","price"];
 var FLT_COLS = {
   code:  {label:"编号", dims:["src","cust"], sorts:[["","默认"],["code","编号"]]},
   meta:  {label:"IP · 角色 · 柄图 · 品类", dims:["ip","chara","motif","cat","cond"], sorts:[["","默认"],["t","记入时间"]]},
@@ -7665,6 +7823,8 @@ function render(){
   var net = r2(rev - costOfSold - fee - ops - ship + back);
   var waiting = 0;
   items.forEach(function(i){ if(i.status !== "已售出" && !i.xy && !keepOf(i)) waiting++; });
+  var xyOn = 0;
+  items.forEach(function(i){ if(i.xy) xyOn++; });
   var pendN = 0;
   items.forEach(function(i){ if(isPending(i)) pendN++; });
   var settleN = 0;
@@ -7675,6 +7835,8 @@ function render(){
       '</div><div class="num">' + n + '</div></div>' +
     '<div data-f="wait"><div class="mini">待上架</div><div class="num sm" style="color:' +
       (waiting ? "var(--warn)" : "var(--sub)") + '">' + waiting + '</div></div>' +
+    '<div data-f="xyon"><div class="mini">已上架</div><div class="num sm" style="color:' +
+      (xyOn ? "var(--ok)" : "var(--sub)") + '">' + xyOn + '</div></div>' +
     '<div data-f="pend"><div class="mini">待发货</div><div class="num sm" style="color:' +
       (pendN ? "var(--warn)" : "var(--sub)") + '">' + pendN + '</div></div>' +
     (selfOnlySource() ? ''
@@ -7690,7 +7852,7 @@ function render(){
     n2n++;
   }
   if(!selfOnlySource() && (conStockN || settleN)){
-    c2 += '<div><div class="mini">寄售应付</div><div class="num sm" style="color:' +
+    c2 += '<div data-f="consign"><div class="mini">寄售应付<em class="jt">›</em></div><div class="num sm" style="color:' +
       (settleN ? "var(--warn)" : "var(--sub)") + '">' + moneyC(conStock + conPay) + '</div></div>';
     n2n++;
   }

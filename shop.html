@@ -24,6 +24,8 @@ body{
 .hd p{margin:5px 0 0;font-size:13px;color:var(--sub);flex-basis:100%}
 .hd-box{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
 
+.nt{margin:10px 0 0;padding:10px 13px;background:#fdf4e5;border:1px solid #f0dfc5;border-radius:12px;font-size:13px;line-height:1.65;color:#7a5a33}
+.nt b{color:var(--brand);font-weight:600}
 .bar{position:sticky;top:0;z-index:20;background:linear-gradient(var(--bg) 76%,rgba(247,242,234,.86));padding:6px 0 9px}
 .search input{
   width:100%;height:44px;border:1px solid var(--line);background:var(--card);
@@ -193,6 +195,7 @@ body{
       <p id="sb"></p>
     </div>
   </header>
+  <div class="nt" id="nt" hidden></div>
   <div class="bar">
     <div class="search"><input id="kw" type="search" placeholder="搜编号 / IP / 柄图 / 角色" autocomplete="off" enterkeyhint="search"></div>
     <div class="tools">
@@ -235,10 +238,12 @@ var CFG = {
   sub: "中古谷子 · 一件一图 · 有货就发",
   imgBase: "",
   xianyu: "https://m.tb.cn/h.jFE4RkA?tk=nWmg6MajeP0",
-  contact: ""
+  shipNote: "",   // 邮费说明，例如「普通地区 ¥8/1kg 起，续重 ¥3/kg」；留空显示「另算，下单前确认」
+  contact: "",    // 店主联系方式，例如「微信 gusi_home」
+  notice: ""      // 公告，例如「12/20 起暂停发货，订单顺延」
 };
 
-var SEL = "item_key,code,title,ip,motif,chara,cat,grade,price,qty,memo,img,xy_url,sort,updated_at";
+var SEL = "item_key,code,title,ip,motif,chara,cat,grade,price,qty,memo,img,xy_url,flaws,sort,updated_at";
 var PRICE = [["","全部"],["0-20","¥20 以下"],["20-50","¥20–50"],["50-100","¥50–100"],["100-","¥100 以上"]];
 var SORTS = ["最新","价格低到高","价格高到低"];
 var CKEY = "gshop_cart_v1";
@@ -533,8 +538,10 @@ function openDetail(key){
 
   var pairs = [
     ["编号", r.code, 1], ["IP / 作品", r.ip], ["柄图", r.motif], ["角色", r.chara],
-    ["品类", r.cat], ["成色", r.grade],
+    ["品类", r.cat], ["成色", r.grade], ["瑕疵", r.flaws || "无"],
     ["库存", Number(r.qty) > 1 ? r.qty + " 件" : "1 件"],
+    ["状态", "在库"],
+    ["邮费", CFG.shipNote || "另算，下单前确认"],
     ["上架", fmtDate(r.updated_at)]
   ];
   var kv = pairs.filter(function(p){ return p[1]; }).map(function(p){
@@ -561,7 +568,7 @@ function openDetail(key){
       '<h2 class="sh-t">' + esc(r.title || r.code) + '</h2>' +
       '<div class="sh-p">' + money(r.price) + '</div>' +
       '<dl class="kv">' + kv + '</dl>' +
-      (r.memo ? '<p class="sh-memo">' + esc(r.memo) + '</p>' : '') +
+      (r.memo ? '<p class="sh-memo"><b>备注：</b>' + esc(r.memo) + '</p>' : '') +
       '<p class="sh-note">' + note + '</p>' +
     '</div>' +
     '<div class="sh-ft">' + act + '</div>';
@@ -704,6 +711,12 @@ document.addEventListener("keydown", function(e){
 $("nm").textContent = CFG.name;
 $("sb").textContent = CFG.sub;
 document.title = CFG.name;
+if(CFG.notice || CFG.contact){
+  var nt = $("nt");
+  nt.innerHTML = (CFG.notice ? "<b>公告</b>　" + esc(CFG.notice) : "") +
+    (CFG.contact ? (CFG.notice ? "<br>" : "") + "<b>联系我</b>　" + esc(CFG.contact) : "");
+  nt.hidden = false;
+}
 loadCart();
 syncCartUI();
 load();
