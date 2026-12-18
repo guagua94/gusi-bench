@@ -1551,6 +1551,7 @@ button.dt-sum-c:active{background:var(--brand-soft);border-color:#e6cfb8}
   <div class="fbar" id="fbar" data-page-node-id="fbarX1">
     <button class="fb" id="fltBtn" type="button" data-page-node-id="fltBtnX1">筛选</button>
     <button class="fb" id="batchShop" type="button">批量上架</button>
+    <button class="fb" id="catBatch" type="button">批量改品类</button>
     <span class="fchips" id="fltChips" data-page-node-id="fltChipsX1"></span>
   </div>
   <div class="stat" id="stat" data-page-node-id="ruRDEoB6NDQGhW9HuwcmjY"></div>
@@ -3947,7 +3948,7 @@ function pickCatBase(name){
   });
 }
 
-function saveCustomCat(name, baseId){
+function saveCustomCat(name, baseId, after){
   S.meta = S.meta || {};
   var a = Array.isArray(S.meta.cats) ? S.meta.cats : [];
   var id = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
@@ -3962,6 +3963,7 @@ function saveCustomCat(name, baseId){
   if($("sCats")) initShip();        // 计费页那排品类芯片也补上
   renderCustomCats();
   paintSetWrap(); renderFlaws(); applyKindPrice(); paintRadar(); paint();
+  if(typeof after === "function"){ after(id); return; }
   toast("已添加品类「" + name + "」，这次就按它记");
 }
 
@@ -6299,7 +6301,40 @@ function pickCat(it){
         it.cat = c.id;
         afterEdit(it, "品类改成 " + c.name);
       }};
-    })
+    }).concat([{
+      label: "＋ 新品类…",
+      desc: "名字＋参照，加完直接选上",
+      on: function(){
+        askNewCat("新品类", "给 " + (it.code || "这件") + " 加一个品类，回收价按参照品类算", function(c){
+          it.cat = c.id;
+          afterEdit(it, "品类改成 " + c.name);
+        });
+      }
+    }])
+  });
+}
+/* 新增品类：先起名，再选参照品类；已有同名直接返回那一个 */
+function askNewCat(title, sub, done){
+  uiAsk({
+    title: title, sub: sub,
+    placeholder: "如 流沙、钥匙扣、贴纸", okText: "下一步",
+    onOk: function(v){
+      var name = String(v || "").trim();
+      if(!name){ toast("先写个名字"); return; }
+      if(name.length > 8){ toast("名字短一点，8 个字以内"); return; }
+      var hit = CATS.filter(function(c){ return c.name === name; })[0];
+      if(hit){ done(hit); return; }
+      uiPick({
+        title: "「" + name + "」按哪个算？",
+        sub: "回收价和估重都跟着参照品类走，选最接近的就行。",
+        grid: true,
+        options: CATS_BASE.map(function(c){
+          return {label: c.name, cur: c.id === "other", on: function(){
+            saveCustomCat(name, c.id, function(id){ done({id: id, name: name}); });
+          }};
+        })
+      });
+    }
   });
 }
 
@@ -6555,8 +6590,32 @@ function pickSameBatch(it){
     sub: list.length + " 件 · " + codesBrief(list),
     options: [
       {label:"改柄图", desc:"这 " + list.length + " 件的柄图名都换掉", on: function(){ batchEditMotif(it); }},
-      {label:"改角色", desc:"这 " + list.length + " 件的角色都换掉", on: function(){ batchEditChara(it); }}
+      {label:"改角色", desc:"这 " + list.length + " 件的角色都换掉", on: function(){ batchEditChara(it); }},
+      {label:"改品类", desc:"这 " + list.length + " 件的品类都换掉，也能新增品类", on: function(){ batchEditCat(it); }}
     ]
+  });
+  SHEET_UP = function(){ openSheet(it); };
+}
+
+// 同款整批改品类：柄图名 + 角色一样的那几条一起换品类；可现场「＋ 新品类…」
+function batchEditCat(it){
+  var list = sameOf(it);
+  if(list.length < 2){ pickCat(it); return; }
+  uiPick({
+    title: "同款一起改品类",
+    sub: list.length + " 件 · " + codesBrief(list),
+    grid: true,
+    options: CATS.map(function(c){
+      return {label: c.name, cur: c.id === it.cat, on: function(){ applyCatBatch(list, c, function(){ openSheet(it); }); }};
+    }).concat([{
+      label: "＋ 新品类…",
+      desc: "加完直接套到这 " + list.length + " 件上",
+      on: function(){
+        askNewCat("新品类", "给这 " + list.length + " 件加一个品类，回收价按参照品类算", function(c){
+          applyCatBatch(list, c, function(){ openSheet(it); });
+        });
+      }
+    }])
   });
   SHEET_UP = function(){ openSheet(it); };
 }
@@ -7135,6 +7194,57 @@ function renderBatchSheet(cand, picked){
     if(mk) closeSheet();
   };
 }
+/* 当前列表（和台账列表同一口径：搜索 + 分组视图 + 筛选维） */
+function currentList(){
+  var all = myItems(), items = all;
+  var kws = ledgerKws();
+  if(kws.length){
+    items = all.filter(function(i){ return kwsHit(hayPack(i), kws); });
+  }
+  if(KIND_VIEW){
+    items = items.filter(function(i){ return !!KIND_VIEW.ids[i.id]; });
+  }
+  if(fltTotal() > 0){
+    items = items.filter(function(i){ return fltPass(i, null); });
+  }
+  return items;
+}
+function openCatBatch(){
+  var list = currentList().filter(function(it){ return String(it.status || "") !== "已售出"; });
+  if(!list.length){ toast("当前列表没有能改的件"); return; }
+  uiPick({
+    title: "批量改品类",
+    sub: "当前列表 " + list.length + " 件（不含已售出）一起改成哪个品类？",
+    grid: true,
+    options: CATS.map(function(c){
+      return {label: c.name, on: function(){ applyCatBatch(list, c); }};
+    }).concat([{
+      label: "＋ 新品类…",
+      desc: "加完直接套到这 " + list.length + " 件上",
+      on: function(){
+        askNewCat("新品类", "给这 " + list.length + " 件加一个品类，回收价按参照品类算", function(c){
+          applyCatBatch(list, c);
+        });
+      }
+    }])
+  });
+}
+function applyCatBatch(list, c, after){
+  uiConfirm({
+    title: "把 " + list.length + " 件改成「" + c.name + "」？",
+    sub: "只改品类，编号、成本、售价都不动。改错了可以再批量改回来。",
+    okText: "改",
+    onOk: function(){
+      var n = 0, shopN = 0;
+      list.forEach(function(it){
+        if(it.cat !== c.id){ it.cat = c.id; n++; if(it.shopOn) shopN++; }
+      });
+      save(); render();
+      if(typeof after === "function") after();
+      toast("已改 " + n + " 件" + (shopN ? "；其中 " + shopN + " 件在店铺上，重新上架后顾客端才更新" : ""));
+    }
+  });
+}
 function shopSyncXy(){
   if(!CL.on || !CL.client || !CL.client.database){ toast("先登录，店铺要连着云才能同步"); return; }
   var list = S.items.filter(function(it){
@@ -7181,6 +7291,7 @@ function shopBatchSet(list){
 document.addEventListener("click", function(e){
   if(!e.target) return;
   if(e.target.id === "batchShop"){ openShopBatch(); return; }
+  if(e.target.id === "catBatch"){ openCatBatch(); return; }
   var seg = e.target.closest ? e.target.closest("[data-seg]") : null;
   if(seg) segFilter(seg.getAttribute("data-seg"));
 });
@@ -9461,9 +9572,11 @@ function shootRows(it){
   rows.push({t:"包装全景", d:"装袋前拍一张整体包装，留作发货凭证", pack:true});
   return rows;
 }
+/* 文件名 = 编号.jpg（第 1 张就是主图），第 2 张起 编号-2.jpg —— 和顾客端 img/{编号}.jpg 对齐 */
 function shootFileName(it, n){
   var clean = function(s){ return String(s || "").replace(/[\\/:*?"<>|\s]+/g, ""); };
-  return [clean(it.ip || "未填IP"), clean(catName(it.cat)), clean(it.code || "未编号"), n].join("-") + ".jpg";
+  var code = clean(it.code || "未编号");
+  return code + (n > 1 ? "-" + n : "") + ".jpg";
 }
 function shootStat(it){
   if(!it) return {all:0, done:0, full:false};
@@ -9510,7 +9623,7 @@ function shootText(){
     });
     L.push("");
   });
-  L.push("拍完按文件名存图，发闲鱼照清单顺序传图。");
+  L.push("拍完按文件名存图：第 1 张「编号.jpg」是主图，传到仓库 img 目录顾客端就能显示；发闲鱼照清单顺序传图。");
   return L.join("\n");
 }
 function shootCsv(){
