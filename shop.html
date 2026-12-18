@@ -49,8 +49,28 @@ body{
 .tbtn[aria-expanded="true"]{border-color:var(--brand);color:var(--brand)}
 .cnt{margin-left:auto;font-size:12px;color:var(--sub)}
 
-.flt{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 12px 8px;margin:0 0 12px}
-.flt[hidden]{display:none}
+.flt-mask{position:fixed;inset:0;background:rgba(40,32,26,.34);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
+.flt-mask.on{opacity:1;pointer-events:auto}
+.flt{position:fixed;left:0;right:0;bottom:0;z-index:61;max-height:76vh;overflow:auto;-webkit-overflow-scrolling:touch;
+  background:var(--card);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 14px 24px;
+  box-shadow:0 -10px 30px rgba(0,0,0,.14);transform:translateY(103%);transition:transform .24s ease}
+.flt.on{transform:translateY(0)}
+.flt-hd{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:0 2px}
+.flt-hd b{font-size:15px}
+.flt-hd span{font-size:11px;color:var(--sub);flex:1}
+.flt-x{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--sub);font-size:18px;line-height:1;font-family:inherit;cursor:pointer}
+.gcnt{position:absolute;left:8px;top:8px;z-index:2;background:rgba(60,51,44,.78);color:#fff;font-size:11px;font-style:normal;border-radius:8px;padding:2px 8px}
+.glist{list-style:none;margin:0;padding:0}
+.gl{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.gl:first-child{border-top:0}
+.gl .ci{width:54px;height:54px;border-radius:10px;overflow:hidden;background:#efe6d9;flex:0 0 auto}
+.gl .ci img{width:100%;height:100%;object-fit:cover;display:block}
+.gl .cm{flex:1;min-width:0;cursor:pointer}
+.gl .cm b{display:block;font-size:13.5px}
+.gl .cm span{display:block;font-size:11px;color:var(--sub)}
+.gl .cm em{font-style:normal;color:var(--brand);font-size:13px}
+.gadd{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--brand);font-size:17px;line-height:1;cursor:pointer}
+.more{display:block;width:100%;margin:14px 0 6px;padding:12px;border:1px solid var(--line);background:var(--card);border-radius:12px;color:var(--ink);font-size:13px;font-family:inherit;cursor:pointer}
 .grp{margin:0 0 10px}
 .grp:last-child{margin-bottom:2px}
 .grp h4{margin:0 0 8px;font-size:12px;font-weight:500;color:var(--sub)}
@@ -213,7 +233,8 @@ body{
       <span class="cnt" id="cnt"></span>
     </div>
   </div>
-  <div class="flt" id="flt" hidden></div>
+  <div class="flt-mask" id="fltMask"></div>
+  <div class="flt" id="flt"></div>
   <div class="grid" id="list"></div>
 </div>
 
@@ -265,6 +286,7 @@ var SORTS = ["最新","价格低到高","价格高到低"];
 var CKEY = "gshop_cart_v1";
 
 var ALL = [], F = { xy: "", ip: "", cat: "", price: "", kw: "" }, SORT = 0, TID = 0, FLT_OPEN = false;
+var PAGE = 1, PAGE_N = 24, GROUPS = [];
 var CART = {}, SHEET = "", CURKEY = "", ARMED = false;
 
 function $(id){ return document.getElementById(id); }
@@ -468,6 +490,12 @@ function filtered(){
 }
 
 /* ---------- 筛选 ---------- */
+function setFltOpen(on){
+  FLT_OPEN = !!on && !!ALL.length;
+  $("flt").classList.toggle("on", FLT_OPEN);
+  $("fltMask").classList.toggle("on", FLT_OPEN);
+  $("fltBtn").setAttribute("aria-expanded", String(FLT_OPEN));
+}
 function group(title, pairs, cur, key){
   var h = '<div class="grp"><h4>' + esc(title) + '</h4><div class="chips">';
   for(var i = 0; i < pairs.length; i++){
@@ -480,14 +508,15 @@ function group(title, pairs, cur, key){
 function buildFlt(){
   var ips = uniq(ALL.map(function(r){ return r.ip; }).filter(Boolean));
   var cats = uniq(ALL.map(function(r){ return r.cat; }).filter(Boolean));
-  var h = "";
+  var h = '<div class="flt-hd"><b>筛选</b><span>选完点空白处关闭</span>' +
+    '<button class="flt-x" data-close-flt="1" aria-label="关闭筛选">×</button></div>';
   h += group("渠道", [["", "全部"], ["xy", "已上闲鱼"]], F.xy, "xy");
   if(ips.length) h += group("IP / 作品", [["", "全部"]].concat(ips.map(function(x){ return [x, x]; })), F.ip, "ip");
   if(cats.length) h += group("品类", [["", "全部"]].concat(cats.map(function(x){ return [x, x]; })), F.cat, "cat");
   h += group("价格", PRICE, F.price, "price");
   var el = $("flt");
   el.innerHTML = h;
-  el.hidden = !FLT_OPEN || !ALL.length;
+  setFltOpen(FLT_OPEN);
   badge();
 }
 function badge(){
@@ -497,6 +526,55 @@ function badge(){
   if(F.cat) n++;
   if(F.price) n++;
   $("fltBtn").textContent = n ? "筛选 · " + n : "筛选";
+}
+
+/* ---------- 同款分组：IP+柄图+角色相同的收成一组 ---------- */
+function groupKeyOf(r){
+  var t = String(r.title || "").trim();
+  if(t) return "T|" + t + "|" + (r.cat || "");
+  if(r.ip || r.motif || r.chara)
+    return "F|" + [r.ip || "", r.motif || "", r.chara || "", r.cat || ""].join("|");
+  return "K|" + (r.code || r.item_key || "");
+}
+function buildGroups(rows){
+  var map = {}, order = [];
+  rows.forEach(function(r){
+    var k = groupKeyOf(r);
+    if(!map[k]){ map[k] = { key: k, title: r.title || r.code || "未命名", items: [] }; order.push(k); }
+    map[k].items.push(r);
+  });
+  return order.map(function(k){ return map[k]; });
+}
+function findGroup(k){
+  for(var i = 0; i < GROUPS.length; i++){ if(GROUPS[i].key === k) return GROUPS[i]; }
+  return null;
+}
+function groupCard(g){
+  var first = g.items[0], img = imgUrl(first), ps = [];
+  g.items.forEach(function(x){ var p = Number(x.price || 0); if(p > 0) ps.push(p); });
+  var lo = ps.length ? Math.min.apply(null, ps) : 0;
+  var hi = ps.length ? Math.max.apply(null, ps) : 0;
+  var priceTxt = !ps.length ? "—" : (lo === hi ? money(lo) : money(lo) + " 起");
+  return '<article class="card gcard" data-g="' + esc(g.key) + '" tabindex="0" role="button">' +
+    '<div class="ph">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" data-fb="1">' : '') +
+    '<span class="noimg">暂无图</span>' +
+    '<i class="gcnt">共 ' + g.items.length + ' 件</i>' +
+    '<button class="add" data-g="' + esc(g.key) + '" aria-label="看看这几件">+</button></div>' +
+    '<div class="bd"><h3>' + esc(g.title) + '</h3><p>' + esc(first.cat || "") + '</p>' +
+    '<div class="pr"><b>' + priceTxt + '</b><em>' + g.items.length + ' 件可选</em></div></div></article>';
+}
+function openGroup(g){
+  var rows = g.items.map(function(it){
+    var img = imgUrl(it);
+    return '<li class="gl"><div class="ci">' + (img ? '<img src="' + esc(img) + '" alt="" data-fb="1">' : '') + '</div>' +
+      '<div class="cm" data-k="' + esc(it.item_key) + '"><b>' + esc(it.code || "未编号") + '</b>' +
+      '<span>' + esc([it.grade, it.cat].filter(Boolean).join(" · ")) + '</span>' +
+      '<em>' + money(it.price) + '</em></div>' +
+      '<button class="gadd" data-add="' + esc(it.item_key) + '" aria-label="加入已选">+</button></li>';
+  }).join("");
+  openSheet('<div class="sh-hd"><b>' + esc(g.title) + '</b><button class="x" data-close="1" aria-label="关闭">×</button></div>' +
+    '<div class="sh-body"><p class="sh-note" style="margin:0 0 10px;text-align:left">同款共 ' + g.items.length +
+    ' 件：点编号看详情，点 + 加入已选</p><ul class="glist">' + rows + '</ul></div>', "group");
 }
 
 /* ---------- 列表 ---------- */
@@ -518,9 +596,11 @@ function cardHtml(r){
 }
 function render(){
   var rows = filtered();
-  $("cnt").textContent = rows.length === ALL.length
-    ? "共 " + ALL.length + " 件"
-    : "筛出 " + rows.length + " / " + ALL.length;
+  GROUPS = buildGroups(rows);
+  var maxN = PAGE * PAGE_N;
+  var shown = GROUPS.slice(0, maxN);
+  $("cnt").textContent = (rows.length === ALL.length ? "共 " + ALL.length + " 件" : "筛出 " + rows.length + " 件") +
+    " · " + GROUPS.length + " 组";
   $("onSale").textContent = ALL.length ? "在售 " + ALL.length + " 件" : "";
   if(!rows.length){
     $("list").innerHTML = '<div class="state"><p class="st-t">' +
@@ -529,7 +609,13 @@ function render(){
       (ALL.length ? '<button id="clr">清空筛选</button>' : '') + '</div>';
     return;
   }
-  $("list").innerHTML = rows.map(cardHtml).join("");
+  var html = shown.map(function(g){
+    return g.items.length > 1 ? groupCard(g) : cardHtml(g.items[0]);
+  }).join("");
+  if(GROUPS.length > maxN){
+    html += '<button class="more" id="more">加载更多（还有 ' + (GROUPS.length - maxN) + ' 组）</button>';
+  }
+  $("list").innerHTML = html;
   fixImgs($("list"));
 }
 
@@ -741,23 +827,22 @@ function openHow(){
 }
 
 /* ---------- 事件 ---------- */
-$("fltBtn").onclick = function(){
-  FLT_OPEN = !FLT_OPEN;
-  $("flt").hidden = !FLT_OPEN || !ALL.length;
-  this.setAttribute("aria-expanded", String(FLT_OPEN));
-};
+$("fltBtn").onclick = function(){ setFltOpen(!FLT_OPEN); };
+$("fltMask").onclick = function(){ setFltOpen(false); };
 $("sortBtn").onclick = function(){
   SORT = (SORT + 1) % SORTS.length;
   this.textContent = SORTS[SORT];
+  PAGE = 1;
   render();
 };
 $("kw").addEventListener("input", function(){
   var v = this.value;
   clearTimeout(TID);
-  TID = setTimeout(function(){ F.kw = v; render(); }, 260);
+  TID = setTimeout(function(){ F.kw = v; PAGE = 1; render(); }, 260);
 });
 
 $("flt").addEventListener("click", function(e){
+  if(e.target.closest("[data-close-flt]")){ setFltOpen(false); return; }
   var b = e.target.closest(".chip");
   if(!b) return;
   var k = b.getAttribute("data-flt"), v = b.getAttribute("data-v");
@@ -765,6 +850,7 @@ $("flt").addEventListener("click", function(e){
   var chips = this.querySelectorAll('.chip[data-flt="' + k + '"]');
   for(var i = 0; i < chips.length; i++) chips[i].setAttribute("aria-pressed", String(chips[i] === b));
   badge();
+  PAGE = 1;
   render();
 });
 
@@ -773,6 +859,11 @@ document.addEventListener("click", function(e){
 
   var add = t.closest("[data-add]");
   if(add){ addToCart(add.getAttribute("data-add")); return; }
+
+  var gEl = t.closest ? t.closest("[data-g]") : null;
+  if(gEl){ var gg = findGroup(gEl.getAttribute("data-g")); if(gg) openGroup(gg); return; }
+
+  if(t.id === "more"){ PAGE++; render(); return; }
   if(t.closest("[data-close]")){ closeSheet(); return; }
 
   var tab = t.closest("[data-tab]");
@@ -809,12 +900,13 @@ document.addEventListener("click", function(e){
   if(t.id === "clr"){
     F = { xy: "", ip: "", cat: "", price: "", kw: "" };
     $("kw").value = "";
+    PAGE = 1;
     buildFlt();
     render();
     return;
   }
-  var card = t.closest(".card");
-  if(card) openDetail(card.getAttribute("data-k"));
+  var kEl = t.closest("[data-k]");
+  if(kEl) openDetail(kEl.getAttribute("data-k"));
 });
 
 $("mask").addEventListener("click", closeSheet);
