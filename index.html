@@ -1552,6 +1552,7 @@ button.dt-sum-c:active{background:var(--brand-soft);border-color:#e6cfb8}
     <button class="fb" id="fltBtn" type="button" data-page-node-id="fltBtnX1">筛选</button>
     <button class="fb" id="batchShop" type="button">批量上架</button>
     <button class="fb" id="catBatch" type="button">批量改品类</button>
+    <button class="fb" id="shopSyncBtn" type="button">同步顾客端</button>
     <span class="fchips" id="fltChips" data-page-node-id="fltChipsX1"></span>
   </div>
   <div class="stat" id="stat" data-page-node-id="ruRDEoB6NDQGhW9HuwcmjY"></div>
@@ -6635,6 +6636,7 @@ function batchEditMotif(it){
       if(v === String(it.motif||"").trim()){ sheetBack(it); return; }
       list.forEach(function(x){ x.motif = v; });
       shopPushRest(list, it);
+      if(!CL.on) toast("未登录，顾客端不会跟着改");
       afterEdit(it, list.length + " 件柄图已改成「" + (v || "空") + "」");
     }
   });
@@ -6662,6 +6664,7 @@ function batchEditChara(it){
       });
       if(!changed){ sheetBack(it); return; }
       shopPushRest(list, it);
+      if(!CL.on) toast("未登录，顾客端不会跟着改");
       afterEdit(it, list.length + " 件角色已改成「" + (v || "空") + "」");
     }
   });
@@ -7041,17 +7044,63 @@ function shopRowOf(it, state){
     updated_at: new Date().toISOString()
   };
 }
-/* 台账改完（品类/柄图/角色/价格…）把已上架那条推回店铺，顾客端才跟着变。
-   只推 shopOn 的件：没上架的不会被这次操作意外挂上去。 */
+/* 台账改完要把「展示字段」推回店铺，顾客端才跟着变。
+   用 update（PATCH）而不是 upsert：不传 state，云端没有这行就什么都不发生，
+   所以本地标「未上架」时也不会把人误挂上架或误下架。 */
+function shopPatchOf(it){
+  return {
+    title: shopTitleOf(it),
+    ip: it.ip || null,
+    motif: it.motif || null,
+    chara: it.chara || null,
+    cat: catName(it.cat) || null,
+    grade: it.grade || null,
+    price: Number(it.price || 0),
+    qty: Number(it.qty || 1),
+    memo: it.note || null,
+    xy_url: it.xyUrl || null,
+    xy: !!it.xy,
+    flaws: (it.flt && it.flt.length) ? it.flt.join("、") : null,
+    free_ship: !!it.fs,
+    updated_at: new Date().toISOString()
+  };
+}
+function shopPatchByCode(it, cb){
+  var db = CL.client.database;
+  db.from("guci_shop").update(shopPatchOf(it)).eq("code", it.code || "").select("code").then(function(r){
+    if(r && r.error){ cb && cb(r.error, 0); return; }
+    cb && cb(null, (r && r.data && r.data.length) || 0);
+  });
+}
 function shopPushPatch(it, quiet){
-  if(!it || !it.shopOn) return;
+  if(!it) return;
   if(!CL.on || !CL.client || !CL.client.database){
-    if(!quiet) toast("已存台账；登录后才会同步到顾客端");
+    if(!quiet) toast("先登录，改动才同步得到顾客端");
     return;
   }
-  CL.client.database.from("guci_shop").upsert(shopRowOf(it, "listed")).then(function(r){
-    if(r && r.error && !quiet) toast("顾客端没同步上，稍后在「店铺」行重新上架一次");
+  shopPatchByCode(it, function(err){
+    if(err && !quiet) toast("顾客端没同步上：" + String(err.message || "").slice(0, 46));
   });
+}
+/* 手动把当前列表同步一遍：给「改了但顾客端没变」一个能看见结果的动作 */
+function shopSyncCodes(list){
+  if(!CL.on || !CL.client || !CL.client.database){ toast("先登录（右上角登录后），改动才同步得到顾客端"); return; }
+  list = (list || []).filter(function(it){ return String(it.status || "") !== "已售出"; });
+  if(!list.length){ toast("当前列表没有能同步的件"); return; }
+  var q = list.slice(), hit = 0, miss = 0, fail = 0, total = list.length;
+  toast("开始同步 " + total + " 件…");
+  (function step(){
+    if(!q.length){
+      toast("同步完成：更新 " + hit + " 件" + (miss ? "，云端没有 " + miss + " 件（没上架过）" : "") + (fail ? "，失败 " + fail + " 件" : ""));
+      return;
+    }
+    var it = q.shift();
+    shopPatchByCode(it, function(err, n){
+      if(err) fail++; else if(n > 0) hit++; else miss++;
+      toast("同步中 " + (hit + miss + fail) + " / " + total);
+      step();
+    });
+  })();
 }
 function shopPushRest(list, except){
   (list || []).forEach(function(x){ if(x !== except && x && x.shopOn) shopPushPatch(x, true); });
@@ -7283,11 +7332,14 @@ function applyCatBatch(list, c, after){
     onOk: function(){
       var n = 0;
       list.forEach(function(it){ if(it.cat !== c.id){ it.cat = c.id; n++; } });
-      var pushed = list.filter(function(it){ return it.shopOn; });
       save(); render();
       if(typeof after === "function") after();
-      pushed.forEach(function(it){ shopPushPatch(it, true); });
-      toast("已改 " + n + " 件" + (pushed.length ? "，同步 " + pushed.length + " 件到顾客端" : ""));
+      if(!CL.on || !CL.client || !CL.client.database){
+        toast("已改 " + n + " 件 · 未登录，顾客端没同步；登录后点「同步顾客端」");
+        return;
+      }
+      list.forEach(function(it){ shopPushPatch(it, true); });
+      toast("已改 " + n + " 件 · 同步 " + list.length + " 件到顾客端");
     }
   });
 }
@@ -7338,6 +7390,7 @@ document.addEventListener("click", function(e){
   if(!e.target) return;
   if(e.target.id === "batchShop"){ openShopBatch(); return; }
   if(e.target.id === "catBatch"){ openCatBatch(); return; }
+  if(e.target.id === "shopSyncBtn"){ shopSyncCodes(currentList()); return; }
   var seg = e.target.closest ? e.target.closest("[data-seg]") : null;
   if(seg) segFilter(seg.getAttribute("data-seg"));
 });
