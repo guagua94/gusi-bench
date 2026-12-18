@@ -6634,6 +6634,7 @@ function batchEditMotif(it){
       v = String(v||"").trim();
       if(v === String(it.motif||"").trim()){ sheetBack(it); return; }
       list.forEach(function(x){ x.motif = v; });
+      shopPushRest(list, it);
       afterEdit(it, list.length + " 件柄图已改成「" + (v || "空") + "」");
     }
   });
@@ -6660,6 +6661,7 @@ function batchEditChara(it){
         x.chara = v;
       });
       if(!changed){ sheetBack(it); return; }
+      shopPushRest(list, it);
       afterEdit(it, list.length + " 件角色已改成「" + (v || "空") + "」");
     }
   });
@@ -7039,6 +7041,50 @@ function shopRowOf(it, state){
     updated_at: new Date().toISOString()
   };
 }
+/* 台账改完（品类/柄图/角色/价格…）把已上架那条推回店铺，顾客端才跟着变。
+   只推 shopOn 的件：没上架的不会被这次操作意外挂上去。 */
+function shopPushPatch(it, quiet){
+  if(!it || !it.shopOn) return;
+  if(!CL.on || !CL.client || !CL.client.database){
+    if(!quiet) toast("已存台账；登录后才会同步到顾客端");
+    return;
+  }
+  CL.client.database.from("guci_shop").upsert(shopRowOf(it, "listed")).then(function(r){
+    if(r && r.error && !quiet) toast("顾客端没同步上，稍后在「店铺」行重新上架一次");
+  });
+}
+function shopPushRest(list, except){
+  (list || []).forEach(function(x){ if(x !== except && x && x.shopOn) shopPushPatch(x, true); });
+}
+/* 本地 shopOn 经常和云端不同步（补录换编号、换设备），标签会显示错的「未上架」。
+   登录后按 item_key 认、code 唯一时兜底，把云端 state 校回本地。 */
+function shopPullState(){
+  if(!CL.on || !CL.client || !CL.client.database) return;
+  CL.client.database.from("guci_shop").select("item_key,code,state").limit(1000).then(function(r){
+    if(r && r.error) return;
+    var data = (r && r.data) || [];
+    if(!Array.isArray(data) || !data.length) return;
+    var byKey = {}, byCode = {}, cnt = {};
+    data.forEach(function(x){
+      var k = String(x.item_key || "");
+      if(k) byKey[k] = String(x.state || "");
+      var c = String(x.code || "").toUpperCase();
+      if(c){ byCode[c] = String(x.state || ""); cnt[c] = (cnt[c] || 0) + 1; }
+    });
+    var n = 0;
+    S.items.forEach(function(it){
+      var st = byKey[itemKey(it)];
+      if(!st){
+        var c = String(it.code || "").toUpperCase();
+        if(c && cnt[c] === 1) st = byCode[c];
+      }
+      if(!st) return;
+      var on = st === "listed";
+      if(!!it.shopOn !== on){ it.shopOn = on; n++; }
+    });
+    if(n){ save(); render(); }
+  });
+}
 function shopSet(it, state, quiet){
   if(!CL.on || !CL.client || !CL.client.database){ if(!quiet) toast("先登录，店铺要连着云才能上架"); return; }
   var db = CL.client.database;
@@ -7235,13 +7281,13 @@ function applyCatBatch(list, c, after){
     sub: "只改品类，编号、成本、售价都不动。改错了可以再批量改回来。",
     okText: "改",
     onOk: function(){
-      var n = 0, shopN = 0;
-      list.forEach(function(it){
-        if(it.cat !== c.id){ it.cat = c.id; n++; if(it.shopOn) shopN++; }
-      });
+      var n = 0;
+      list.forEach(function(it){ if(it.cat !== c.id){ it.cat = c.id; n++; } });
+      var pushed = list.filter(function(it){ return it.shopOn; });
       save(); render();
       if(typeof after === "function") after();
-      toast("已改 " + n + " 件" + (shopN ? "；其中 " + shopN + " 件在店铺上，重新上架后顾客端才更新" : ""));
+      pushed.forEach(function(it){ shopPushPatch(it, true); });
+      toast("已改 " + n + " 件" + (pushed.length ? "，同步 " + pushed.length + " 件到顾客端" : ""));
     }
   });
 }
@@ -7719,6 +7765,7 @@ function haystack(i){
 // 改完一条要刷新；如果它已经不符合当前搜索结果，就顺手清筛选，别让它当场消失
 function afterEdit(it, msg){
   save();
+  if(it) shopPushPatch(it, true);
   var kws = ledgerKws();
   var gone = false;
   if(kws.length && it){
@@ -12476,6 +12523,7 @@ function openGate(mode){
 function closeGate(){
   var g = $("gate"); if(g) g.classList.remove("on");
   CL.mode = "ready";
+  if(CL.on){ shopPullState(); }
 }
 function gErr(msg, ok){
   var e = $("gErr"); if(!e) return;
@@ -13321,6 +13369,7 @@ bindCustomCats();
 renderCustomCats();
 applyRoleUI();
 $("ver").textContent = "v2 · " + new Date().getFullYear();
+setTimeout(function(){ if(CL.on) shopPullState(); }, 1500);
 
 })();
 </script>
