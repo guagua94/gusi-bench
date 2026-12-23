@@ -1553,6 +1553,8 @@ button.dt-sum-c:active{background:var(--brand-soft);border-color:#e6cfb8}
     <button class="fb" id="batchShop" type="button">批量上架</button>
     <button class="fb" id="catBatch" type="button">批量改品类</button>
     <button class="fb" id="shopSyncBtn" type="button">同步顾客端</button>
+    <button class="fb" id="unlabBtn" type="button">只看未贴</button>
+    <button class="fb" id="markLab" type="button">全部标已贴</button>
     <span class="fchips" id="fltChips" data-page-node-id="fltChipsX1"></span>
   </div>
   <div class="stat" id="stat" data-page-node-id="ruRDEoB6NDQGhW9HuwcmjY"></div>
@@ -5164,6 +5166,7 @@ function initLedger(){
     else if(act === "track") editTrack(it);
     else if(act === "sold") toggleSold(it);
     else if(act === "keep") toggleKeep(it);
+    else if(act === "lab") toggleLab(it);
     else if(act === "shop") toggleShop(it);
     else if(act === "xyurl") editXyUrl(it);
     else if(act === "note") editNote(it);
@@ -5448,6 +5451,7 @@ function openSheet(it){
       (it.charaKind && splitChara(it.chara).length > 1
         ? row("关系", it.charaKind === "set" ? "一套多件（各是不同的东西）" : "同一张图多人", "", "") : "") +
       row("品类", catName(it.cat) || "未填", "cat", catName(it.cat) ? "" : "off") +
+      row("标签", it.lab ? "已贴好" : "还没贴", "lab", it.lab ? "" : "warn") +
       row("成色", cond, "grade") +
       // 各是一件时每件的瑕疵不一样，就在这一条上改：点开勾自己那份，不碰同款别的件
       row("瑕疵", (it.flt && it.flt.length) ? it.flt.join("、") : "无", "flt", it.flt && it.flt.length ? "warn" : "off") +
@@ -6901,6 +6905,12 @@ function settleOnSold(it){
 
 // 售价只是挂牌价，卖没卖掉单独标
 // 自留：不是一种售卖状态，是一句话标记——货留着，先别卖
+function toggleLab(it){
+  it.lab = !it.lab;
+  SHEET_BACK = true;            // 点完留在详情里，不把人弹回列表
+  afterEdit(it, it.lab ? "标签贴好了" : "改回还没贴");
+}
+
 function toggleKeep(it){
   if(it.status === "已售出"){ toast("已经卖掉了，自留标记没意义"); return; }
   it.keep = !it.keep;
@@ -7290,6 +7300,32 @@ function renderBatchSheet(cand, picked){
   };
 }
 /* 当前列表（和台账列表同一口径：搜索 + 分组视图 + 筛选维） */
+var ONLY_UNLAB = false;      // 只看还没贴标签的件（贴标时一件件过）
+function markAllLab(){
+  var list = currentList().filter(function(i){
+    return !i.lab && String(i.status || "") !== "已售出";
+  });
+  if(!list.length){ toast("当前列表里没有待贴标签的件"); return; }
+  uiConfirm({
+    title: "把 " + list.length + " 件都标成已贴？",
+    sub: "只改标签状态，编号、价格、上架都不动。标错了可以逐件改回来。",
+    okText: "全部标已贴",
+    onOk: function(){
+      list.forEach(function(i){ i.lab = true; });
+      save(); render();
+      var left = S.items.filter(function(i){ return !i.lab && i.status !== "已售出"; }).length;
+      toast("已标 " + list.length + " 件 · 还剩 " + left + " 件没贴");
+    }
+  });
+}
+
+function toggleUnlab(){
+  ONLY_UNLAB = !ONLY_UNLAB;
+  var b = $("unlabBtn");
+  if(b){ b.classList.toggle("on", ONLY_UNLAB); b.textContent = ONLY_UNLAB ? "只看未贴 · 开" : "只看未贴"; }
+  LPAGE = 1;
+  render();
+}
 function currentList(){
   var all = myItems(), items = all;
   var kws = ledgerKws();
@@ -7301,6 +7337,9 @@ function currentList(){
   }
   if(fltTotal() > 0){
     items = items.filter(function(i){ return fltPass(i, null); });
+  }
+  if(ONLY_UNLAB){
+    items = items.filter(function(i){ return !i.lab; });
   }
   return items;
 }
@@ -7391,6 +7430,9 @@ document.addEventListener("click", function(e){
   if(e.target.id === "batchShop"){ openShopBatch(); return; }
   if(e.target.id === "catBatch"){ openCatBatch(); return; }
   if(e.target.id === "shopSyncBtn"){ shopSyncCodes(currentList()); return; }
+  if(e.target.id === "unlabBtn"){ toggleUnlab(); return; }
+  if(e.target.id === "markLab"){ markAllLab(); return; }
+  if(e.target.id === "unlabClr"){ toggleUnlab(); return; }
   var seg = e.target.closest ? e.target.closest("[data-seg]") : null;
   if(seg) segFilter(seg.getAttribute("data-seg"));
 });
@@ -8053,8 +8095,11 @@ function render(){
   if(fltOn){
     items = items.filter(function(i){ return fltPass(i, null); });
   }
+  if(ONLY_UNLAB){
+    items = items.filter(function(i){ return !i.lab; });
+  }
   var n = items.length;
-  var psig = [kws.join("\u0001"), fltTotal(), SORT.k, SORT.dir, viewOn ? "v" : ""].join("|");
+  var psig = [kws.join("\u0001"), fltTotal(), SORT.k, SORT.dir, viewOn ? "v" : "", ONLY_UNLAB ? "u" : ""].join("|");
   if(psig !== LPAGE_SIG){ LPAGE_SIG = psig; LPAGE = 1; }
   var pages = Math.max(1, Math.ceil(n / LPAGE_N));
   if(LPAGE > pages) LPAGE = pages;
@@ -8145,7 +8190,7 @@ function render(){
 
   var lr = $("lres");
   var sortOn = !!SORT.k && !!SORT.dir;
-  if(kws.length || viewOn || fltOn || sortOn){
+  if(kws.length || viewOn || fltOn || sortOn || ONLY_UNLAB){
     lr.className = "lres on";
     var notes = [];
     if(viewOn){
@@ -8157,6 +8202,9 @@ function render(){
     }
     if(sortOn){
       notes.push('按' + esc(sortLabel()) + (SORT.dir === 1 ? "升序" : "降序"));
+    }
+    if(ONLY_UNLAB){
+      notes.push('只看<b>未贴标签</b> ' + n + ' 件 · <button class="lk" id="unlabClr" type="button">看全部</button>');
     }
     if(kws.length){
       notes.push(n
@@ -8213,7 +8261,8 @@ function render(){
           (isPending(i) ? '<span class="pill pend">待发货</span>' : "") +
           (isUnsettled(i) ? '<span class="pill pend">待结算</span>' : "") +
           (con && i.status === "已售出" && i.settled ? '<span class="pill">已结算</span>' : "") +
-          (lotOfItem(i.id) ? '<span class="pill lot">在拍</span>' : "") + '</div>' +
+          (lotOfItem(i.id) ? '<span class="pill lot">在拍</span>' : "") +
+          (i.lab ? "" : '<span class="pill pend">未贴标</span>') + '</div>' +
         '<div class="meta">' + (hl(i.ip, kws)||"—") +
           (i.chara ? " · " + hl(i.chara, kws) : "") +
           (i.charaKind && splitChara(i.chara).length > 1
@@ -8307,6 +8356,7 @@ var CSV_COLS = [
   {k:"grade",  n:"成色",       g:"件本身"},
   {k:"flt",    n:"瑕疵",       g:"件本身"},
   {k:"note",   n:"备注",       g:"件本身"},
+  {k:"lab",    n:"是否已贴标签", g:"件本身"},
   {k:"mem",    n:"内含",       g:"件本身"},
   {k:"cost",   n:"成本",       g:"价格"},
   {k:"sug",    n:"建议收货价",   g:"价格"},
@@ -8350,6 +8400,7 @@ function buildCSV(list, keys){
       ckind: (i.charaKind && splitChara(i.chara).length > 1)
               ? (i.charaKind === "set" ? "一套多件" : "同图多人") : "",
       cat: catName(i.cat) || "吧唧",
+      lab: i.lab ? "已贴" : "未贴",
       type: i.type === "mint" ? "全新未拆" : "中古",
       grade: i.grade || "", flt: q((i.flt||[]).join("/")), note: q(i.note),
       mem: q(membersWire(i)),
@@ -8492,6 +8543,7 @@ function openExportPick(full){
     backup: !!full
   };
   XPK.cols.code = 1;
+  XPK.cols.lab = 1;          // 标签列默认勾上，老记忆里没有它
   try{ XPK.gl = buildGroupList().list || []; }catch(e){ XPK.gl = []; }
   XPK_SAVE_OFF = !!full;
   // 上次选的组这次可能已经卖完/删光了，退回「全部」别导出一张空表；
@@ -8513,6 +8565,7 @@ function xpkList(){
   var all = visItems(), s = XPK.scope;
   if(s === "stock") return all.filter(function(i){ return i.status !== "已售出"; });
   if(s === "sold")  return all.filter(function(i){ return i.status === "已售出"; });
+  if(s === "unlab") return all.filter(function(i){ return !i.lab; });
   if(s.indexOf("g:") === 0){
     var g = XPK.gl[parseInt(s.slice(2), 10)];
     return g ? g.items.slice() : [];
@@ -8521,7 +8574,7 @@ function xpkList(){
 }
 
 function renderPick(){
-  var chips = [["all","全部件"],["stock","在库"],["sold","已售出"]].map(function(p){
+  var chips = [["all","全部件"],["stock","在库"],["sold","已售出"],["unlab","未贴标签"]].map(function(p){
     return '<button class="chip' + (XPK.scope === p[0] ? " on" : "") + '" data-xsc="' + p[0] + '">' + p[1] + '</button>';
   });
   XPK.gl.forEach(function(g, gi){
