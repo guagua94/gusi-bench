@@ -303,6 +303,71 @@ th{font-weight:500;color:var(--sub);font-size:11px}
 .tp-bs .fb{background:var(--bg)}
 .tp-hint{font-size:11.5px;color:var(--sub);line-height:1.7}
 .tp-hint b{color:var(--text);font-weight:600}
+/* 批量编辑：列表多选 + 底部操作条 + 编辑弹层 */
+.it .bck{display:none}
+.it.batch-on{position:relative;padding-left:44px}
+.it.batch-on .bck{display:flex;position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  width:20px;height:20px;box-sizing:border-box;border:1.5px solid #cfc2b2;border-radius:6px;
+  background:var(--card);align-items:center;justify-content:center;color:#fff;font-size:13px;line-height:1}
+.it.bpick{border-color:#e0c3a8;background:var(--brand-soft)}
+.it.bpick .bck{background:var(--brand);border-color:var(--brand)}
+.it.bpick .bck::after{content:"✓"}
+.batchbar{position:fixed;left:50%;bottom:calc(66px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  z-index:35;width:min(540px,calc(100% - 20px));padding:10px 11px;background:var(--card);
+  border:1px solid var(--line);border-radius:15px;box-shadow:0 10px 30px rgba(42,38,32,.2)}
+.batchbar[hidden]{display:none}
+.bb-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.bb-n{font-size:12.5px;color:var(--sub);margin-right:auto}
+.bb-n b{color:var(--brand);font-size:15px;margin:0 2px}
+.bb-sm{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 9px;
+  font-family:inherit;font-size:12px;color:var(--text);cursor:pointer;line-height:1.2}
+.bb-sm:active{background:var(--brand-soft)}
+.bb-sm.ghost{color:var(--sub)}
+.bb-go{display:block;width:100%;margin-top:8px;height:42px;border:0;border-radius:11px;background:var(--brand);
+  color:#fff;font-family:inherit;font-size:14px;font-weight:600;letter-spacing:.02em;cursor:pointer}
+.bb-go:disabled{opacity:.38;cursor:default}
+body.has-batch .wrap{padding-bottom:calc(200px + env(safe-area-inset-bottom))}
+.p-bed .be-h{display:flex;align-items:center;gap:10px}
+.p-bed .be-t{flex:1;min-width:0;font-size:15px;font-weight:600;letter-spacing:.02em}
+.p-bed .be-t b{color:var(--brand)}
+.be-x{flex:none;width:30px;height:30px;border:1px solid var(--line);border-radius:9px;background:var(--card);
+  font-size:17px;line-height:1;color:var(--sub);cursor:pointer;font-family:inherit}
+.be-sub{font-size:12px;color:var(--sub);margin:4px 0 12px;line-height:1.6}
+.be-sec{margin-bottom:13px}
+.be-st{font-size:12.5px;font-weight:600;letter-spacing:.02em;margin-bottom:6px;
+  display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.be-st em{font-style:normal;font-weight:400;font-size:11.5px;color:var(--sub)}
+.be-uni{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 8px}
+.be-u{display:flex;flex-direction:column;gap:3px;min-width:0}
+.be-u span,.be-g label span{font-size:10.5px;color:var(--sub);letter-spacing:.02em}
+.be-u input,.be-u select,.be-rep input,.be-rep select,.be-g input,.be-g select{
+  width:100%;min-width:0;height:36px;padding:0 8px;border:1px solid var(--line);border-radius:9px;
+  background:var(--bg);font-family:inherit;font-size:14px;color:var(--text);outline:none}
+.be-u input:focus,.be-rep input:focus,.be-g input:focus{border-color:var(--brand);background:var(--card)}
+.be-g select:disabled{opacity:.45}
+.be-tip{font-size:11px;color:var(--sub);margin-top:5px;line-height:1.55}
+.be-rep{display:grid;grid-template-columns:96px minmax(0,1fr) minmax(0,1fr);gap:7px}
+.be-list{display:flex;flex-direction:column;gap:8px}
+.be-it{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:9px 10px}
+.be-ih{display:flex;align-items:baseline;gap:7px;margin-bottom:7px;min-width:0}
+.be-ih b{flex:none;max-width:48%;font-size:12.5px;font-weight:600;letter-spacing:.02em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.be-ih span{min-width:0;font-size:11px;color:var(--sub);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.be-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px}
+.be-g label{display:flex;flex-direction:column;gap:3px;min-width:0}
+.be-foot{position:sticky;bottom:0;display:flex;gap:9px;padding:10px 0 2px;margin-top:4px;
+  background:var(--card);border-top:1px solid var(--line2)}
+.be-foot .sh-b{flex:1;text-align:center;margin:0}
+@media (min-width:700px){
+  .p-bed{max-width:760px;margin:0 auto}
+  .be-g{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:900px){
+  .batchbar{bottom:18px;width:min(620px,calc(100% - 32px))}
+  body.has-batch .wrap{padding-bottom:150px}
+  #p-ledger .it.batch-on{padding-left:44px}
+}
 /* 表头下拉筛选 + 筛选条 */
 .fbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:-3px 0 11px}
 .fb{flex:none;height:30px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);
@@ -1599,6 +1664,7 @@ button.dt-sum-c:active{background:var(--brand-soft);border-color:#e6cfb8}
   <div class="srcseg" id="srcSeg" role="group" aria-label="按来源查看"></div>
   <div class="fbar" id="fbar" data-page-node-id="fbarX1">
     <button class="fb" id="fltBtn" type="button" data-page-node-id="fltBtnX1">筛选</button>
+    <button class="fb" id="batchEditBtn" type="button">批量编辑</button>
     <button class="fb" id="unlabBtn" type="button">只看未贴</button>
     <button class="fb" id="moreToolsBtn" type="button" aria-expanded="false">更多工具 ▾</button>
     <span class="fchips" id="fltChips" data-page-node-id="fltChipsX1"></span>
@@ -1634,6 +1700,7 @@ button.dt-sum-c:active{background:var(--brand-soft);border-color:#e6cfb8}
   </div>
   <div class="lhead" id="lhead" data-page-node-id="cmOXOclFl54JYqzlY16WLx"><button class="lh" type="button" data-col="code" data-page-node-id="60mfFtKbwWa8auSwOIadqz"><span>编号</span><em></em></button><button class="lh" type="button" data-col="meta" data-page-node-id="EM8BVtCffXurANf9GcALoq"><span>IP · 角色 · 柄图 · 品类</span><em></em></button><button class="lh" type="button" data-col="cost" data-page-node-id="oItIkm0UhheLJh3ixEdO7x"><span>成本</span><em></em></button><button class="lh" type="button" data-col="price" data-page-node-id="XGkUy39VX4F1CK2DJ91Kih"><span>售价 / 净利</span><em></em></button></div>
   <div id="list" data-page-node-id="mAekDKbLojcFwbT6c8MNHK"></div>
+  <div class="batchbar" id="batchBar" hidden></div>
   <div class="lpager" id="lpager" data-page-node-id="lpagerX1"></div>
   <input type="file" id="file" accept=".csv,text/csv" style="display:none" data-page-node-id="hGG6biUCX5DjNDvrdBKrXx">
   <div class="card" style="margin-top:12px" data-page-node-id="XU0I6E64liNR5lfxVwxwcT">
@@ -1644,8 +1711,8 @@ button.dt-sum-c:active{background:var(--brand-soft);border-color:#e6cfb8}
   </div>
   <details class="fold"><summary>这页怎么用</summary>
   <div class="card" style="margin-top:10px" data-page-node-id="iicEvcKkiN27PqIWIsJrWA">
-    <div class="tips" id="ledgerTipFull" data-page-node-id="Pu3eFHGsrLQ86eiVMVnByN">点任意一条打开详情：客户 ID、柄图、角色、品类、成色、类型、售价、备注都能改，也能标已售、闲鱼上架、标自留、生成文案、删除这条。<br data-page-node-id="fxi53HQ0V02XhNuyWm4E00">自己留着不卖的那几件，进详情标<b data-page-node-id="keepTipX1">自留</b>：还记在台账里、成本照样算，但不进上架包、不进分组套价、也不算「待上架」。<br>同款又收了几个，进详情点<b data-page-node-id="x82hOoZrl8LgEgd0US9UhM">同款再记 N 件</b>，照着这条复制，编号自动往后接着发，不用重填一遍。<br>柄图名和角色都一样的算同款：详情里<b>「同款」</b>那行点进去，能整批改柄图名或角色，编号不动。</div>
-    <div class="tips" id="ledgerTipUser" style="display:none">点任意一条打开详情：柄图、角色、品类、成色、类型、售价、备注都能改，也能标已售、闲鱼上架、标自留、生成文案、删除这条。<br>自己留着不卖的那几件，进详情标<b>自留</b>：还记在台账里、成本照样算，但不进上架包、不进分组套价、也不算「待上架」。<br>同款又收了几个，进详情点<b>同款再记 N 件</b>，照着这条复制，编号自动往后接着发，不用重填一遍。<br>柄图名和角色都一样的算同款：详情里<b>「同款」</b>那行点进去，能整批改柄图名或角色，编号不动。</div>
+    <div class="tips" id="ledgerTipFull" data-page-node-id="Pu3eFHGsrLQ86eiVMVnByN">点任意一条打开详情：客户 ID、柄图、角色、品类、成色、类型、售价、备注都能改，也能标已售、闲鱼上架、标自留、生成文案、删除这条。<br data-page-node-id="fxi53HQ0V02XhNuyWm4E00">自己留着不卖的那几件，进详情标<b data-page-node-id="keepTipX1">自留</b>：还记在台账里、成本照样算，但不进上架包、不进分组套价、也不算「待上架」。<br>同款又收了几个，进详情点<b data-page-node-id="x82hOoZrl8LgEgd0US9UhM">同款再记 N 件</b>，照着这条复制，编号自动往后接着发，不用重填一遍。<br>柄图名和角色都一样的算同款：详情里<b>「同款」</b>那行点进去，能整批改柄图名或角色，编号不动。<br>柄图、角色各不相同的件要一次改多件：点工具条<b>「批量编辑」</b>，在列表里勾选后点「编辑字段」——IP / 品类 / 成色可以一键套用，柄图 / 角色 / IP / 备注能逐行改，也能查找替换（如把所有柄图里的「N卡」删掉）；编号、价格、成本都不动。</div>
+    <div class="tips" id="ledgerTipUser" style="display:none">点任意一条打开详情：柄图、角色、品类、成色、类型、售价、备注都能改，也能标已售、闲鱼上架、标自留、生成文案、删除这条。<br>自己留着不卖的那几件，进详情标<b>自留</b>：还记在台账里、成本照样算，但不进上架包、不进分组套价、也不算「待上架」。<br>同款又收了几个，进详情点<b>同款再记 N 件</b>，照着这条复制，编号自动往后接着发，不用重填一遍。<br>柄图名和角色都一样的算同款：详情里<b>「同款」</b>那行点进去，能整批改柄图名或角色，编号不动。<br>柄图、角色各不相同的件要一次改多件：点工具条<b>「批量编辑」</b>，在列表里勾选后点「编辑字段」——IP / 品类 / 成色可以一键套用，柄图 / 角色 / IP / 备注能逐行改，也能查找替换（如把所有柄图里的「N卡」删掉）；编号、价格、成本都不动。</div>
     <div class="tips" style="margin-top:6px"><b>多个角色怎么填</b>：「角色」整串写在一个格子里（如 哪吒/杨戬），再选关系——同一张图上的人选「同一张图」、一套里各是不同的东西选「一套多件」，这两种只记一件；同一柄图下每个角色各是一件、能分开卖，选「各是一件」，按角色分开记。</div>
     <div class="tips" style="margin-top:6px">这本台账按账号分开：只显示<b>你自己这个账号</b>记的件，别人账号记的互相看不到（上线前没带账号的老数据归主人）。</div>
     <div class="tips" id="idWarn" style="display:none;margin-top:6px;color:var(--warn)">读不到账号标识，暂时一件都不显示，免得把别人的件露出来。退出后重新登录一次就好。</div>
@@ -7513,7 +7580,7 @@ function currentList(){
   if(st){ items = items.filter(function(i){ return srcOf(i) === st; }); }
   var kws = ledgerKws();
   if(kws.length){
-    items = all.filter(function(i){ return kwsHit(hayPack(i), kws); });
+    items = items.filter(function(i){ return kwsHit(hayPack(i), kws); });
   }
   if(KIND_VIEW){
     items = items.filter(function(i){ return !!KIND_VIEW.ids[i.id]; });
@@ -7526,6 +7593,353 @@ function currentList(){
   }
   return items;
 }
+
+/* ---------- 批量编辑：列表里多选，再统一改 / 逐件改 / 查找替换 ----------
+   柄图、角色各不相同的件，逐件填；IP、品类、成色这些一样的地方「一键套用」；
+   同一个错字、后缀（比如「N卡」）用批量替换一次清掉。 */
+var BATCH = {on:false, ids:{}, total:0, page:[]};
+
+function batchStart(){
+  if(!currentList().length){ toast("当前列表没有能改的件"); return; }
+  BATCH.on = true;
+  BATCH.ids = {};
+  toggleTools(false);
+  render();
+  try{
+    var y = $("list").getBoundingClientRect().top + window.scrollY - 70;
+    window.scrollTo(0, Math.max(0, y));
+  }catch(e){}
+  toast("勾选要改的件，再点下面「编辑字段」");
+}
+function batchExit(){
+  BATCH.on = false;
+  BATCH.ids = {};
+  render();
+}
+function batchToggle(id, el){
+  if(BATCH.ids[id]) delete BATCH.ids[id]; else BATCH.ids[id] = 1;
+  if(el) el.classList.toggle("bpick", !!BATCH.ids[id]);
+  paintBatchBar();
+}
+function batchPage(){
+  var page = BATCH.page || [];
+  if(!page.length) return;
+  var allOn = page.every(function(id){ return BATCH.ids[id]; });
+  page.forEach(function(id){ if(allOn) delete BATCH.ids[id]; else BATCH.ids[id] = 1; });
+  render();
+}
+function batchAll(){
+  var list = currentList();
+  var allOn = list.length > 0 && list.every(function(it){ return BATCH.ids[it.id]; });
+  list.forEach(function(it){ if(allOn) delete BATCH.ids[it.id]; else BATCH.ids[it.id] = 1; });
+  render();
+}
+function batchClear(){ BATCH.ids = {}; render(); }
+
+function paintBatchBar(){
+  var btn = $("batchEditBtn"), bar = $("batchBar");
+  if(btn){
+    btn.classList.toggle("on", BATCH.on);
+    btn.textContent = BATCH.on ? "退出批量" : "批量编辑";
+  }
+  if(!bar) return;
+  if(!BATCH.on){
+    bar.hidden = true;
+    bar.innerHTML = "";
+    bar.onclick = null;
+    document.body.classList.remove("has-batch");
+    return;
+  }
+  document.body.classList.add("has-batch");
+  bar.hidden = false;
+  var n = Object.keys(BATCH.ids).length;
+  var page = BATCH.page || [];
+  var allPageOn = page.length > 0 && page.every(function(id){ return BATCH.ids[id]; });
+  var allCurOn = BATCH.total > 0 && n >= BATCH.total;
+  bar.innerHTML = '<div class="bb-row">' +
+    '<span class="bb-n">已选 <b>' + n + '</b> 件</span>' +
+    '<button type="button" class="bb-sm" data-bb="page">' + (allPageOn ? "取消本页" : "全选本页") + '</button>' +
+    (BATCH.total > page.length
+      ? '<button type="button" class="bb-sm" data-bb="all">' +
+          (allCurOn ? "取消全选" : "全选当前 " + BATCH.total + " 件") + '</button>'
+      : "") +
+    (n ? '<button type="button" class="bb-sm ghost" data-bb="none">清空</button>' : "") +
+    '<button type="button" class="bb-sm ghost" data-bb="exit">退出</button>' +
+  '</div>' +
+  '<button type="button" class="bb-go" id="batchGo" data-bb="go"' + (n ? "" : " disabled") + '>' +
+    (n ? "编辑字段（" + n + " 件）" : "先勾选要改的件") + '</button>';
+  bar.onclick = function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("button[data-bb]") : null;
+    if(!b) return;
+    var a = b.dataset.bb;
+    if(a === "page") batchPage();
+    else if(a === "all") batchAll();
+    else if(a === "none") batchClear();
+    else if(a === "exit") batchExit();
+    else if(a === "go") batchOpenEditor();
+  };
+}
+
+function batchOpenEditor(){
+  var cur = currentList(), inCur = {};
+  cur.forEach(function(it){ inCur[it.id] = 1; });
+  var list = sortItems(S.items.filter(function(it){ return BATCH.ids[it.id] && inCur[it.id]; }));
+  if(!list.length){ toast("还没勾选要改的件"); return; }
+
+  function uniq(k){
+    var seen = {}, out = [];
+    S.items.forEach(function(it){
+      var v = String(it[k] || "").trim();
+      if(v && !seen[v]){ seen[v] = 1; out.push(v); }
+    });
+    return out;
+  }
+  function dl(id, arr){
+    return '<datalist id="' + id + '">' + arr.slice(0, 300).map(function(v){
+      return '<option value="' + esc(v) + '"></option>';
+    }).join("") + '</datalist>';
+  }
+  function opts(arr, cur){
+    return arr.map(function(o){
+      return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(cur) ? " selected" : "") +
+        '>' + esc(o[1]) + '</option>';
+    }).join("");
+  }
+  var catBase = CATS.map(function(c){ return [c.id, c.name]; });
+  var gradeArr = ["S","A","B","C","D"].map(function(g){ return [g, g]; });
+  var typeArr = [["used", "中古"], ["mint", "全新未拆"]];
+  var uniCat = [["", "不改"]].concat(catBase);
+  var uniGrade = [["", "不改"]].concat(gradeArr);
+  var uniType = [["", "不改"]].concat(typeArr);
+
+  var rows = list.map(function(it){
+    var type = it.type === "mint" ? "mint" : "used";
+    var grade = type === "mint" ? "" : String(it.grade || "");
+    var cat = String(it.cat || "");
+    var catList = catBase.slice();
+    if(cat && !catList.some(function(o){ return o[0] === cat; })) catList.push([cat, catName(cat) || cat]);
+    var catRow = opts(catList, cat);
+    if(!cat) catRow = '<option value="" selected>未选</option>' + catRow;
+    var gradeRow = opts([["", "—"]].concat(gradeArr), grade);
+    var sum = [it.ip, it.chara, it.motif, catName(it.cat)].filter(function(x){ return !!x; }).join(" · ");
+    var cond = type === "mint" ? "全新未拆" : (grade ? "中古 " + grade : "中古");
+    return '<div class="be-it" data-id="' + esc(it.id) + '">' +
+      '<div class="be-ih"><b>' + esc(it.code || "未编号") + '</b>' +
+        '<span>原：' + esc(sum || "未填") + " · " + esc(cond) + '</span></div>' +
+      '<div class="be-g">' +
+        '<label><span>柄图</span><input data-f="motif" data-o="' + esc(it.motif || "") + '" value="' +
+          esc(it.motif || "") + '" list="beDlMotif" autocomplete="off"></label>' +
+        '<label><span>角色</span><input data-f="chara" data-o="' + esc(it.chara || "") + '" value="' +
+          esc(it.chara || "") + '" list="beDlChara" autocomplete="off"></label>' +
+        '<label><span>IP</span><input data-f="ip" data-o="' + esc(it.ip || "") + '" value="' +
+          esc(it.ip || "") + '" list="beDlIp" autocomplete="off"></label>' +
+        '<label><span>品类 / 制品</span><select data-f="cat" data-o="' + esc(cat) + '">' + catRow + '</select></label>' +
+        '<label><span>成色</span><select data-f="grade" data-o="' + esc(grade) + '"' +
+          (type === "mint" ? " disabled" : "") + '>' + gradeRow + '</select></label>' +
+        '<label><span>类型</span><select data-f="type" data-o="' + type + '">' + opts(typeArr, type) + '</select></label>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+
+  var h = '<div class="panel p-bed">' +
+    '<div class="be-h"><div class="be-t">批量编辑 · 已选 <b>' + list.length + '</b> 件</div>' +
+      '<button type="button" class="be-x" data-bx="cancel" aria-label="关闭">×</button></div>' +
+    '<div class="be-sub">只改动过的地方：编号、价格、成本都不动；点最下面「保存修改」才生效。</div>' +
+    '<div class="be-sec"><div class="be-st">一键套用<em>把某一项统一成同一个值</em></div>' +
+      '<div class="be-uni">' +
+        '<label class="be-u"><span>IP</span><input data-u="ip" list="beDlIp" placeholder="不改" autocomplete="off"></label>' +
+        '<label class="be-u"><span>柄图</span><input data-u="motif" list="beDlMotif" placeholder="不改" autocomplete="off"></label>' +
+        '<label class="be-u"><span>角色</span><input data-u="chara" list="beDlChara" placeholder="不改" autocomplete="off"></label>' +
+        '<label class="be-u"><span>品类 / 制品</span><select data-u="cat">' + opts(uniCat, "") + '</select></label>' +
+        '<label class="be-u"><span>成色</span><select data-u="grade">' + opts(uniGrade, "") + '</select></label>' +
+        '<label class="be-u"><span>类型</span><select data-u="type">' + opts(uniType, "") + '</select></label>' +
+      '</div>' +
+      '<div class="be-tip">这里填了值，下面每一行的这一项都会跟着变；之后还能逐行再改。清空这里会还原成原来的值。</div>' +
+    '</div>' +
+    '<div class="be-sec"><div class="be-st">批量替换<em>把某个字段里的旧词换成新词</em></div>' +
+      '<div class="be-rep">' +
+        '<select data-r="field" aria-label="替换哪个字段">' +
+          '<option value="">不替换</option><option value="motif">柄图</option>' +
+          '<option value="chara">角色</option><option value="ip">IP</option><option value="note">备注</option>' +
+        '</select>' +
+        '<input data-r="from" placeholder="查找，如 翅膀" autocomplete="off" aria-label="查找">' +
+        '<input data-r="to" placeholder="换成，如 小八" autocomplete="off" aria-label="换成">' +
+      '</div>' +
+      '<div class="be-tip">保存时把选中字段里的「查找」全部换成「换成」（「换成」留空＝删掉这几个字）；先套用/逐行改，再替换。</div>' +
+    '</div>' +
+    '<div class="be-sec"><div class="be-st">逐件修改<em>每行可以填不同的值</em></div>' +
+      '<div class="be-list">' + rows + '</div></div>' +
+    dl("beDlIp", uniq("ip")) + dl("beDlMotif", uniq("motif")) + dl("beDlChara", uniq("chara")) +
+    '<div class="be-foot">' +
+      '<button type="button" class="sh-b plain" data-bx="cancel">取消</button>' +
+      '<button type="button" class="sh-b primary" data-bx="save">保存修改（' + list.length + ' 件）</button>' +
+    '</div>' +
+  '</div>';
+
+  SHEET_ITEM = null; SHEET_OK = null; SHEET_PICK = null; SHEET_UP = null;
+  var sh = $("sheet");
+  sh.innerHTML = '<div class="mask"></div>' + h;
+  sh.classList.add("on");
+  var panel = sh.querySelector(".p-bed");
+  if(panel) panel.scrollTop = 0;
+
+  function eachRow(fn){
+    Array.prototype.forEach.call(panel.querySelectorAll(".be-it"), fn);
+  }
+  function resetRowField(row, key){
+    if(key === "grade" || key === "type"){
+      var ts = row.querySelector('[data-f="type"]'), gs = row.querySelector('[data-f="grade"]');
+      if(ts) ts.value = ts.dataset.o || "used";
+      if(gs){
+        gs.value = gs.dataset.o || "";
+        gs.disabled = !!(ts && ts.value === "mint");
+      }
+      return;
+    }
+    var el = row.querySelector('[data-f="' + key + '"]');
+    if(el) el.value = el.dataset.o || "";
+  }
+  function setRowField(row, key, val){
+    if(key === "type"){
+      var ts = row.querySelector('[data-f="type"]'), gs = row.querySelector('[data-f="grade"]');
+      if(ts) ts.value = val;
+      if(gs){
+        gs.disabled = val === "mint";
+        if(val === "mint") gs.value = "";
+        else if(!gs.value) gs.value = "A";
+      }
+      return;
+    }
+    if(key === "grade"){
+      var gs2 = row.querySelector('[data-f="grade"]'), ts2 = row.querySelector('[data-f="type"]');
+      if(ts2){ ts2.value = "used"; }
+      if(gs2){ gs2.disabled = false; gs2.value = val; }
+      return;
+    }
+    var el = row.querySelector('[data-f="' + key + '"]');
+    if(el) el.value = val;
+  }
+
+  panel.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest("button[data-bx]") : null;
+    if(!b) return;
+    if(b.dataset.bx === "cancel"){ sheetCancel(); return; }
+    if(b.dataset.bx === "save"){ batchApply(list, panel); return; }
+  });
+  // 一键套用：输入时把值同步到下面每一行
+  panel.addEventListener("input", function(ev){
+    var t = ev.target;
+    if(!t || !t.dataset || !t.dataset.u) return;
+    var k = t.dataset.u, v = t.value;
+    if(k !== "ip" && k !== "motif" && k !== "chara") return;
+    eachRow(function(row){
+      if(v === "") resetRowField(row, k);
+      else{
+        var el = row.querySelector('[data-f="' + k + '"]');
+        if(el) el.value = v;
+      }
+    });
+  });
+  panel.addEventListener("change", function(ev){
+    var t = ev.target;
+    if(!t || !t.dataset) return;
+    if(t.dataset.u){
+      if(t.tagName !== "SELECT") return;      // 文本框走 input，失焦别再覆盖逐行改过的值
+      var k = t.dataset.u, v = t.value;
+      eachRow(function(row){
+        if(v === "") resetRowField(row, k);
+        else setRowField(row, k, v);
+      });
+      return;
+    }
+    if(t.dataset.f){
+      var row = t.closest ? t.closest(".be-it") : null;
+      if(!row) return;
+      if(t.dataset.f === "grade" && t.value){
+        var ts = row.querySelector('[data-f="type"]');
+        if(ts && ts.value === "mint") ts.value = "used";
+        t.disabled = false;
+      }else if(t.dataset.f === "type"){
+        var gs = row.querySelector('[data-f="grade"]');
+        if(gs){
+          if(t.value === "mint"){ gs.value = ""; gs.disabled = true; }
+          else { gs.disabled = false; if(!gs.value) gs.value = "A"; }
+        }
+      }
+    }
+  });
+}
+
+// 把弹层里的值写回每一件：逐行/套用改好的值先算，再做批量替换
+function batchApply(list, panel){
+  var rowMap = {};
+  Array.prototype.forEach.call(panel.querySelectorAll(".be-it"), function(el){
+    rowMap[el.dataset.id] = el;
+  });
+  var repField = (panel.querySelector('[data-r="field"]') || {}).value || "";
+  var repFrom = (panel.querySelector('[data-r="from"]') || {}).value || "";
+  var repTo = (panel.querySelector('[data-r="to"]') || {}).value || "";
+  if(!repFrom) repField = "";
+  var changedItems = 0, changedFields = 0, changedArr = [];
+
+  list.forEach(function(it){
+    var row = rowMap[it.id];
+    if(!row) return;
+    function rv(k){
+      var el = row.querySelector('[data-f="' + k + '"]');
+      return el ? String(el.value == null ? "" : el.value) : "";
+    }
+    var before = {
+      ip: String(it.ip || ""), motif: String(it.motif || ""), chara: String(it.chara || ""),
+      cat: String(it.cat || ""), note: String(it.note || ""),
+      type: it.type === "mint" ? "mint" : "used",
+      grade: it.type === "mint" ? "" : String(it.grade || "")
+    };
+    var after = {
+      ip: rv("ip").trim(), motif: rv("motif").trim(), chara: rv("chara").trim(),
+      cat: rv("cat") || before.cat,
+      type: rv("type") === "mint" ? "mint" : "used",
+      grade: rv("grade"),
+      note: before.note
+    };
+    if(after.type === "mint") after.grade = "";
+    else if(!after.grade){
+      after.grade = before.type === "mint"
+        ? (gradeOfFlaws(it.flt || [], "used") || "A")
+        : before.grade;
+    }
+    if(repField === "note"){
+      after.note = before.note.split(repFrom).join(repTo).trim();
+    }else if(repField){
+      after[repField] = String(after[repField] || "").split(repFrom).join(repTo);
+      if(repField === "ip" || repField === "motif" || repField === "chara") after[repField] = after[repField].trim();
+    }
+    var diffs = 0;
+    ["ip","motif","chara","cat","type","grade","note"].forEach(function(k){
+      if(after[k] !== before[k]){
+        it[k] = after[k];
+        diffs++;
+      }
+    });
+    if(diffs){
+      // 亲手改的成色盖个章：以后动瑕疵不再自动改它（和详情里改色一个口径）
+      if(after.grade !== before.grade && rv("grade")) it.gm = 1;
+      changedItems++; changedFields += diffs; changedArr.push(it);
+    }
+  });
+
+  if(!changedItems){ toast("没有改动，什么都没保存"); return; }
+  BATCH.on = false;
+  BATCH.ids = {};
+  closeSheet();
+  save();
+  render();
+  var synced = !!(CL.on && CL.client && CL.client.database);
+  if(synced){ changedArr.forEach(function(it){ if(it.shopOn) shopPushPatch(it, true); }); }
+  toast("已改 " + changedItems + " 件 · " + changedFields + " 处" +
+    (synced ? " · 已同步顾客端" : " · 未登录，顾客端没同步"));
+}
+
 function openCatBatch(){
   var list = currentList().filter(function(it){ return String(it.status || "") !== "已售出"; });
   if(!list.length){ toast("当前列表没有能改的件"); return; }
@@ -7612,6 +8026,7 @@ document.addEventListener("click", function(e){
   if(!e.target) return;
   if(e.target.id === "batchShop"){ openShopBatch(); return; }
   if(e.target.id === "catBatch"){ openCatBatch(); return; }
+  if(e.target.id === "batchEditBtn"){ if(BATCH.on) batchExit(); else batchStart(); return; }
   if(e.target.id === "shopSyncBtn"){ shopSyncCodes(currentList()); return; }
   if(e.target.id === "unlabBtn"){ toggleUnlab(); return; }
   if(e.target.id === "markLab"){ markAllLab(); return; }
@@ -8317,6 +8732,12 @@ function render(){
     items = items.filter(function(i){ return !i.lab; });
   }
   var n = items.length;
+  // 批量勾选只保留还在当前列表里的件：筛掉/搜掉的自动取消勾选，计数不会虚高
+  if(BATCH.on){
+    var keepIds = {};
+    items.forEach(function(i){ keepIds[i.id] = 1; });
+    Object.keys(BATCH.ids).forEach(function(k){ if(!keepIds[k]) delete BATCH.ids[k]; });
+  }
   var psig = [kws.join("\u0001"), fltTotal(), SORT.k, SORT.dir, viewOn ? "v" : "", ONLY_UNLAB ? "u" : "", tabNow].join("|");
   if(psig !== LPAGE_SIG){ LPAGE_SIG = psig; LPAGE = 1; }
   var pages = Math.max(1, Math.ceil(n / LPAGE_N));
@@ -8481,16 +8902,26 @@ function render(){
     };
     var uc2 = $("unlabClr2");
     if(uc2) uc2.onclick = toggleUnlab;
+    BATCH.total = 0;
+    BATCH.page = [];
+    paintBatchBar();
     return;
   }
   var html = "";
-  sortItems(items).slice(from, from + LPAGE_N).forEach(function(i){
+  var pageItems = sortItems(items).slice(from, from + LPAGE_N);
+  if(BATCH.on){
+    BATCH.total = n;
+    BATCH.page = pageItems.map(function(x){ return x.id; });
+  }
+  pageItems.forEach(function(i){
     var con = isConsign(i);
     var p = (i.status === "已售出" && i.price > 0) ? netOf(i) : null;
     var typeTxt = i.type === "mint" ? "全新未拆" : (i.grade ? "中古 " + i.grade : "中古");
     var src = srcOf(i);
     var buyTag = con ? "结 " : (src === "recycle" ? "收 " : "买 ");
-    html += '<div class="it" data-id="' + i.id + '">' +
+    html += '<div class="it' + (BATCH.on ? " batch-on" : "") +
+      (BATCH.on && BATCH.ids[i.id] ? " bpick" : "") + '" data-id="' + i.id + '">' +
+      (BATCH.on ? '<span class="bck" aria-hidden="true"></span>' : "") +
       '<div class="main">' +
         '<div class="code">' + hl(i.code, kws) +
           (selfOnlySource()
@@ -8540,6 +8971,12 @@ function render(){
     el.onclick = function(ev){
       var it = S.items.filter(function(x){ return x.id === el.dataset.id; })[0];
       if(!it) return;
+      // 批量模式：点整张卡就是勾选/取消，不打开详情、不切标签
+      if(BATCH.on){
+        ev.preventDefault();
+        batchToggle(it.id, el);
+        return;
+      }
       // 点在状态标签上：直接切换，不打开详情
       var tb = (ev.target && ev.target.closest) ? ev.target.closest(".tagbtn") : null;
       if(tb && el.contains(tb)){
@@ -8552,6 +8989,7 @@ function render(){
     // 桌面上 Tab 能走到每一行，回车打开；落在标签按钮上时回车/空格交给按钮自己切
     el.onkeydown = function(ev){
       if(ev.key !== "Enter" && ev.key !== " ") return;
+      if(BATCH.on){ ev.preventDefault(); el.click(); return; }
       var t = ev.target;
       if(t && t.classList && t.classList.contains("tagbtn")) return;
       ev.preventDefault();
@@ -8559,6 +8997,7 @@ function render(){
     };
   });
   paintPager(n, pages);
+  paintBatchBar();
 }
 
 // 翻页条：页码只显示首尾和当前页左右各一页，中间用 …，一页装得下时整条收掉
@@ -12667,6 +13106,8 @@ function go(tab){
   // 「收购查价」是管理者在收货现场判断「这价能不能接」用的。
   // 使用者是个人记账场景，每件货都要进台账，用不上这个模式 —— 任何入口都拦回算价。
   if(tab === "quick" && roleOf() === "user") tab = "calc";
+  // 离开台账就退出批量勾选，回来不会留着一排勾选框和底部工具条
+  if(BATCH.on && tab !== "ledger") batchExit();
   CUR_TAB = tab;
   // 台账和分组是同一页的两种看法：分组视图导航高亮也落在「台账」，底部只留三项
   var navTab = (tab === "quick") ? "calc" : ((tab === "group") ? "ledger" : tab);
