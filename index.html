@@ -418,6 +418,14 @@ th{font-weight:500;color:var(--sub);font-size:11px}
 .pill.lot{background:#e9e4f5;color:#5b4a9c}
 .pill.pack{background:#e6f1e9;color:#2f7a4f}
 .pill.con{background:#e6eef7;color:#3d5f85}
+/* 列表卡片上的状态标签：能点的标签（上架/贴标/状态/来源）做成按钮，点一下直接切 */
+button.pill.tagbtn{-webkit-appearance:none;appearance:none;border:0;font-family:inherit;
+  font-size:11.5px;font-weight:600;line-height:1.55;letter-spacing:inherit;cursor:pointer;
+  text-decoration:underline dotted;text-underline-offset:2px;text-decoration-thickness:1px;
+  transition:transform .1s,opacity .1s,filter .1s}
+button.pill.tagbtn:hover{filter:brightness(.95)}
+button.pill.tagbtn:active{transform:scale(.94);opacity:.82}
+button.pill.tagbtn:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
 .pend-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line2)}
 .pend-row:last-child{border-bottom:0}
 .pend-l{flex:1;min-width:0}
@@ -7000,6 +7008,65 @@ function toggleSold(it){
   });
 }
 
+/* ---------- 列表卡片：点标签直接切换，不用先进详情 ----------
+   上架 / 贴标 点一下立刻翻面；状态在「在库 ↔ 已售出」之间切（标售出、退回在库都要确认），
+   自留件点状态是改回可卖；来源点开三项快选（使用者固定自购），已售出的件先退回在库再改。 */
+function qTagBtn(cls, text, tag, tip, style){
+  return '<button type="button" class="pill tagbtn' + (cls ? " " + cls : "") + '" data-tag="' + tag + '"' +
+    ' title="' + esc(tip || "") + '" aria-label="' + esc(text + (tip ? "，" + tip : "")) + '"' +
+    (style ? ' style="' + style + '"' : '') + '>' + esc(text) + '</button>';
+}
+function qStatusNext(it){
+  if(String(it.status || "") === "已售出") return "在库";
+  return keepOf(it) ? "在库" : "已售出";
+}
+function qPickSrc(it, cur){
+  var opts = [
+    {k:"self", label:"自购", desc:"自己收的 · 成本算购入价"},
+    {k:"recycle", label:"回收", desc:"客人的回收件 · 要补客户 ID"},
+    {k:"sale", label:"寄售", desc:"客人的寄售件 · 卖后结算"}
+  ].map(function(o){
+    return {label:o.label, desc:o.desc, cur:cur === o.k, on:function(){
+      if(srcOf(it) === o.k) return;
+      it.src = o.k;
+      var lacks = [];
+      if(o.k !== "self" && !String(it.cust || "").trim()) lacks.push("还没填客户 ID");
+      if(o.k === "sale" && !(it.cost > 0) && typeof it.rate !== "number") lacks.push("还没填结算价");
+      SHEET_BACK = false;
+      afterEdit(it, "来源改成" + SRC_NAME[o.k] + (lacks.length ? " · " + lacks.join("、") : ""));
+    }};
+  });
+  SHEET_UP = null;
+  uiPick({title:"改来源", sub: it.code + " · 只换来源，编号和价格不动", options: opts});
+}
+function quickTag(it, tag){
+  if(!it) return;
+  SHEET_BACK = false;            // 在列表里改的，别让 afterEdit 把详情弹出来
+  if(tag === "xy"){
+    if(String(it.status || "") === "已售出"){ toast("已售出的件不用再切上架"); return; }
+    it.xy = !it.xy;
+    afterEdit(it, it.xy ? "已标记上架" : "已取消上架");
+    return;
+  }
+  if(tag === "lab"){
+    it.lab = !it.lab;
+    afterEdit(it, it.lab ? "标签贴好了" : "改回还没贴");
+    return;
+  }
+  if(tag === "status"){
+    if(String(it.status || "") === "已售出"){ toggleSold(it); return; }   // 确认后退回在库
+    if(keepOf(it)){ toggleKeep(it); return; }                            // 自留 -> 改回可卖
+    toggleSold(it);                                                      // 在库 -> 已售出（要确认 / 问成交价）
+    return;
+  }
+  if(tag === "src"){
+    if(selfOnlySource()){ toast("使用者只能记自购件"); return; }
+    if(String(it.status || "") === "已售出"){ toast("已售出的件先退回在库，再改来源"); return; }
+    qPickSrc(it, srcOf(it));
+    return;
+  }
+}
+
 // 已售出的件在「待发货 / 已发货」之间切
 function toggleShipped(it){
   if(!it || String(it.status || "") !== "已售出"){ toast("只有已售出的件才谈发货"); return; }
@@ -8282,20 +8349,27 @@ function render(){
     html += '<div class="it" data-id="' + i.id + '">' +
       '<div class="main">' +
         '<div class="code">' + hl(i.code, kws) +
-          '<span class="pill ' + (src === "self" ? "gray" : (con ? "con" : "gray")) + '">' + SRC_NAME[src] + '</span>' +
-          '<span class="pill ' + (i.status === "已售出" ? "" : (keepOf(i) ? "keep" : "")) + '" style="' +
-          (i.status === "已售出" ? "background:var(--ok-soft);color:var(--ok)"
-            : (keepOf(i) ? "" : "background:var(--brand-soft);color:var(--brand)")) +
-          '">状态·' + esc(keepOf(i) && i.status !== "已售出" ? "自留" : i.status) + '</span>' +
+          (selfOnlySource()
+            ? '<span class="pill gray">' + SRC_NAME[src] + '</span>'
+            : qTagBtn(src === "self" ? "gray" : (con ? "con" : "gray"), SRC_NAME[src], "src",
+                "点一下改来源")) +
+          qTagBtn(i.status === "已售出" ? "" : (keepOf(i) ? "keep" : ""),
+            "状态·" + (keepOf(i) && i.status !== "已售出" ? "自留" : (i.status || "在库")), "status",
+            "点一下改成" + qStatusNext(i),
+            i.status === "已售出" ? "background:var(--ok-soft);color:var(--ok)"
+              : (keepOf(i) ? "" : "background:var(--brand-soft);color:var(--brand)")) +
           (keepOf(i) && i.status !== "已售出"
-            ? (i.xy ? '<span class="pill xy">已上架</span>' : "")
-            : '<span class="pill ' + (i.xy ? "xy" : "out") + '">' +
-              (i.xy ? "已上架" : "未上架") + '</span>') +
+            ? (i.xy ? qTagBtn("xy", "已上架", "xy", "点一下取消上架") : "")
+            : (i.status === "已售出"
+                ? '<span class="pill ' + (i.xy ? "xy" : "out") + '">' + (i.xy ? "已上架" : "未上架") + '</span>'
+                : qTagBtn(i.xy ? "xy" : "out", i.xy ? "已上架" : "未上架", "xy",
+                    i.xy ? "点一下取消上架" : "点一下标记上架"))) +
           (isPending(i) ? '<span class="pill pend">待发货</span>' : "") +
           (isUnsettled(i) ? '<span class="pill pend">待结算</span>' : "") +
           (con && i.status === "已售出" && i.settled ? '<span class="pill">已结算</span>' : "") +
           (lotOfItem(i.id) ? '<span class="pill lot">在拍</span>' : "") +
-          (i.lab ? "" : '<span class="pill pend">未贴标</span>') + '</div>' +
+          qTagBtn(i.lab ? "ok" : "pend", i.lab ? "已贴标" : "未贴标", "lab",
+            i.lab ? "点一下改回未贴标" : "点一下标记已贴标") + '</div>' +
         '<div class="meta">' + (hl(i.ip, kws)||"—") +
           (i.chara ? " · " + hl(i.chara, kws) : "") +
           (i.charaKind && splitChara(i.chara).length > 1
@@ -8319,16 +8393,25 @@ function render(){
   $("list").innerHTML = html;
   Array.prototype.forEach.call($("list").querySelectorAll(".it"), function(el){
     el.tabIndex = 0;
-    el.onclick = function(){
+    el.onclick = function(ev){
       var it = S.items.filter(function(x){ return x.id === el.dataset.id; })[0];
-      if(it) openSheet(it);
-    };
-    // 桌面上 Tab 能走到每一行，回车打开
-    el.onkeydown = function(ev){
-      if(ev.key === "Enter" || ev.key === " "){
-        ev.preventDefault();
-        el.click();
+      if(!it) return;
+      // 点在状态标签上：直接切换，不打开详情
+      var tb = (ev.target && ev.target.closest) ? ev.target.closest(".tagbtn") : null;
+      if(tb && el.contains(tb)){
+        ev.stopPropagation();
+        quickTag(it, tb.dataset.tag);
+        return;
       }
+      openSheet(it);
+    };
+    // 桌面上 Tab 能走到每一行，回车打开；落在标签按钮上时回车/空格交给按钮自己切
+    el.onkeydown = function(ev){
+      if(ev.key !== "Enter" && ev.key !== " ") return;
+      var t = ev.target;
+      if(t && t.classList && t.classList.contains("tagbtn")) return;
+      ev.preventDefault();
+      el.click();
     };
   });
   paintPager(n, pages);
