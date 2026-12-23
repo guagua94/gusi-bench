@@ -7842,11 +7842,14 @@ function hitOne(p, k){
     // 拼音只认连续：首字母是连起来打的，不需要跳字；跳字反而会到处误命中。
     // 单个字母太泛（谁都能命中），至少两个字的首字母才启用
     if(k.length >= 2 && p.py.indexOf(k) >= 0) return true;
-  }else if(subseqNear(p.s, k)){
-    return true;                               // 中文跳字 祈归 → 祈蝶归
+  }else if(k.length <= 2 && subseqNear(p.s, k)){
+    // 中文跳字只给一两个字用：搜「祈归」能捞到「祈蝶归」。
+    // 三字以上是完整名字，跳字会把「不死川实弥」的「实」「弥」拆到别处，
+    // 把「不死川玄弥」也带出来，所以不再启用。
+    return true;
   }
-  // 4 个字符以上才容错：跟原文或首字母里的某一段只差一处
-  if(k.length >= 4){
+  // 容错只给字母数字：中文名字差一个字就是另一个人（玄弥 ≠ 实弥），不能当打错处理
+  if(k.length >= 4 && /^[a-z0-9]+$/.test(k)){
     var toks = (p.s + " " + p.py).split(TOK_SPLIT);
     for(var i = 0; i < toks.length; i++){
       var t = toks[i];
