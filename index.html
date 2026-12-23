@@ -8619,6 +8619,7 @@ function renderPick(){
         '<button type="button" data-xp="lite">打包发货</button>' +
         '<button type="button" data-xp="money">对账</button>' +
         '<button type="button" data-xp="cust">给客户看</button>' +
+        '<button type="button" data-xp="label">标签</button>' +
       '</div>' +
       colHtml +
       '<div class="xpk-foot">' +
@@ -8707,6 +8708,7 @@ function bindXpk(box){
     else if(p === "lite") xpkSet(["ip","motif","chara","cat","cost","sug","status","ship","fs","note"]);
     else if(p === "money") xpkSet(["cust","ip","motif","chara","price","profit","status","settle","rate","settled"]);
     else if(p === "cust") xpkSet(["ip","motif","chara","cat","grade","flt","price","fs"]);
+    else if(p === "label") xpkSet(["code","ip","motif","price","note"]);   // 贴纸上的那五项
     xpkPaint();
   });
 }
