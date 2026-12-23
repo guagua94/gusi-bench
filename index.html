@@ -392,6 +392,25 @@ body.has-batch .wrap{padding-bottom:calc(200px + env(safe-area-inset-bottom))}
 .fpop .fp-g{margin-top:11px;display:flex;align-items:flex-start;gap:8px}
 .fpop .fp-g>b{flex:0 0 auto;min-width:42px;display:block;font-size:11px;color:var(--sub);letter-spacing:.04em;
   margin:0;line-height:1.35;padding-top:8px;white-space:nowrap}
+/* 维度标题做成可点的折叠开关：长列表（IP/角色/柄图/品类）先折起来，点一下才铺开选项 */
+.fpop .fp-t{flex:0 0 auto;min-width:42px;height:29px;display:inline-flex;align-items:center;gap:3px;
+  padding:0 6px 0 0;border:0;background:transparent;font-family:inherit;font-size:11px;color:var(--sub);
+  letter-spacing:.04em;cursor:pointer;white-space:nowrap;border-radius:7px}
+.fpop .fp-t:hover{color:var(--text)}
+.fpop .fp-t i{font-style:normal;font-size:9px;width:9px;opacity:.75}
+.fpop .fp-t em{font-style:normal;font-size:10.5px;opacity:.8;margin-left:2px}
+.fpop .fp-t em.fp-sl{color:var(--brand);opacity:1;font-weight:600;background:var(--brand-soft);
+  padding:1px 6px;border-radius:6px;margin-left:4px}
+.fpop .fp-t em.fp-more{margin-left:6px;color:var(--brand);opacity:.9;font-size:11px}
+.fpop .fp-t.on{color:var(--brand);font-weight:600}
+/* 折起来的时候做成一颗带描边的小胶囊 + 「展开」，一眼看得出能点 */
+.fpop .fp-g.fp-closed{align-items:center}
+.fpop .fp-g.fp-closed .fp-t{min-width:0;height:30px;padding:0 10px;gap:4px;border:1px solid var(--line);
+  background:var(--card);color:var(--text);font-size:12px;letter-spacing:0}
+.fpop .fp-g.fp-closed .fp-t:hover{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+.fpop .fp-g.fp-closed .fp-t em{color:var(--sub);font-size:11px}
+.fpop .fp-g.fp-closed .fp-t em.fp-more{color:var(--brand);font-size:11px}
+.fpop .fp-g.fp-closed .fp-t em.fp-sl{color:var(--brand);background:var(--brand-soft)}
 .fpop .fp-o{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px}
 .fopt{height:29px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);
   color:var(--text);font-size:12px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
@@ -5211,6 +5230,12 @@ function initLedger(){
       var col = pop.dataset.col;
       if(t.id === "fpDone"){ closeFltPop(); return; }
       if(t.id === "fpClr"){ fltClear(col); closeFltPop(); render(); return; }
+      if(t.dataset.fpt){
+        // 点维度标题：折起来 / 展开（记住这次的选择，重绘后不丢）
+        FP_OPEN[col + "|" + t.dataset.fpt] = t.getAttribute("aria-expanded") !== "true";
+        repaintFltPop();
+        return;
+      }
       if(t.dataset.fclrh){
         // 只清掉「总面板里看不见的那几维」，别顺手把状态/来源也清了
         FLT_DIMS.forEach(function(d){
@@ -8231,6 +8256,13 @@ function fltSortOpts(col){
   });
   return out;
 }
+// 筛选弹层里每个维度折没折起来：手动点过就记住（键：列|维度），没点过按默认
+var FP_OPEN = {};
+function fpIsOpen(col, dk, nVals, hasSel){
+  var k = col + "|" + dk;
+  if(FP_OPEN[k] != null) return !!FP_OPEN[k];
+  return hasSel || nVals <= 8;      // 选中的、选项不多的默认展开；成片的长列表先折起来
+}
 function fltPopHtml(col){
   var c = FLT_COLS[col];
   var h = '<div class="fp-h"><span>' + esc(c.label) + '</span>' +
@@ -8247,15 +8279,29 @@ function fltPopHtml(col){
   c.dims.forEach(function(dk){
     var d = fltDim(dk);
     if(!d) return;
-    var o = fltOptions(d), sel = fltSel(dk);
-    h += '<div class="fp-g"><b>' + esc(d.label) + '</b><div class="fp-o">';
-    if(!o.vals.length) h += '<span class="fp-n">台账里还没有这一维的数据</span>';
-    o.vals.forEach(function(v){
-      var n = o.counts[v] || 0;
-      h += '<button class="fopt' + (sel[v] ? " on" : "") + (n ? "" : " zero") + '" type="button" ' +
-        'data-fd="' + dk + '" data-fv="' + esc(v) + '">' + esc(v) + '<em>' + n + '</em></button>';
-    });
-    h += '</div></div>';
+    var o = fltOptions(d), sel = fltSel(dk), selN = fltSelN(dk);
+    // 计件为 0 的选项不再铺出来（已经选中的要留着，方便点掉）；选项多的一维默认折起来
+    var vals = o.vals.filter(function(v){ return (o.counts[v] || 0) > 0 || sel[v]; });
+    var open = fpIsOpen(col, dk, vals.length, selN > 0);
+    h += '<div class="fp-g' + (open ? "" : " fp-closed") + '">' +
+      '<button class="fp-t' + (selN ? " on" : "") + '" type="button" data-fpt="' + dk + '" aria-expanded="' +
+      (open ? "true" : "false") + '" title="' + esc((open ? "收起" : "展开") + d.label + "（" + vals.length + " 项）") + '">' +
+      '<i>' + (open ? "▾" : "▸") + '</i><span>' + esc(d.label) + '</span>' +
+      (selN ? '<em class="fp-sl">已选 ' + selN + '</em>'
+            : '<em>' + vals.length + (open ? "" : " 项") + '</em>') +
+      (open ? '' : '<em class="fp-more">展开</em>') +
+      '</button>';
+    if(open){
+      h += '<div class="fp-o">';
+      if(!vals.length) h += '<span class="fp-n">按当前筛选，这一维没有可选项</span>';
+      vals.forEach(function(v){
+        var n = o.counts[v] || 0;
+        h += '<button class="fopt' + (sel[v] ? " on" : "") + (n ? "" : " zero") + '" type="button" ' +
+          'data-fd="' + dk + '" data-fv="' + esc(v) + '">' + esc(v) + '<em>' + n + '</em></button>';
+      });
+      h += '</div>';
+    }
+    h += '</div>';
   });
   h += '</div>';
   // 总面板不摆客户/IP/角色/柄图，但表头那几列的下拉还能筛。筛过之后这里补一句话，
@@ -8305,8 +8351,17 @@ function closeFltPop(){
 function repaintFltPop(){
   var pop = $("fltPop");
   if(!pop || !pop.classList.contains("on")) return;
+  // 重绘后别把滚动位置弹回顶部（在底下勾一项就跳回开头很难用）
+  var oldB = pop.querySelector(".fp-b"), st = oldB ? oldB.scrollTop : 0;
   pop.innerHTML = fltPopHtml(pop.dataset.col);
+  var newB = pop.querySelector(".fp-b");
+  if(newB && st) newB.scrollTop = st;
   paintFltN();
+  // 展开后变高了别超出屏幕下沿
+  var top = parseFloat(pop.style.top) || 0, hh = pop.offsetHeight;
+  if(hh && top + hh > window.innerHeight - 8){
+    pop.style.top = Math.max(8, window.innerHeight - hh - 8) + "px";
+  }
 }
 function paintFltBar(){
   var btn = $("fltBtn"), box = $("fltChips");
