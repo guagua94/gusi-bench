@@ -8470,7 +8470,7 @@ function batchOpenEditor(){
         '<label class="be-u"><span>IP</span><input data-u="ip" list="beDlIp" placeholder="不改" autocomplete="off"></label>' +
         '<label class="be-u"><span>柄图</span><input data-u="motif" list="beDlMotif" placeholder="不改" autocomplete="off"></label>' +
         '<label class="be-u"><span>角色</span><input data-u="chara" list="beDlChara" placeholder="不改" autocomplete="off"></label>' +
-        '<label class="be-u"><span>品类 / 制品</span><select data-u="cat">' + opts(uniCat, "") + '</select></label>' +
+        '<label class="be-u"><span>品类 / 制品</span><select data-u="cat" data-prev="">' + opts(uniCat, "") + '<option value="__new">＋ 新品类…</option></select></label>' +
         '<label class="be-u"><span>成色</span><select data-u="grade">' + opts(uniGrade, "") + '</select></label>' +
         '<label class="be-u"><span>类型</span><select data-u="type">' + opts(uniType, "") + '</select></label>' +
       '</div>' +
@@ -8566,6 +8566,23 @@ function batchOpenEditor(){
     if(t.dataset.u){
       if(t.tagName !== "SELECT") return;      // 文本框走 input，失焦别再覆盖逐行改过的值
       var k = t.dataset.u, v = t.value;
+      if(k === "cat" && v === "__new"){
+        t.value = t.dataset.prev || "";        // 先退回上一次的值，等新品类建好再选上
+        askNewCat("新品类", "加完直接套到这 " + list.length + " 件上", function(c){
+          Array.prototype.forEach.call(panel.querySelectorAll('select[data-u="cat"], select[data-f="cat"]'), function(sel){
+            var has = Array.prototype.some.call(sel.options, function(o){ return o.value === c.id; });
+            if(!has){
+              var opt = document.createElement("option");
+              opt.value = c.id; opt.textContent = c.name;
+              sel.insertBefore(opt, sel.querySelector('option[value="__new"]'));
+            }
+          });
+          t.value = c.id; t.dataset.prev = c.id;
+          eachRow(function(row){ setRowField(row, "cat", c.id); });
+        });
+        return;
+      }
+      t.dataset.prev = v;
       eachRow(function(row){
         if(v === "") resetRowField(row, k);
         else setRowField(row, k, v);
@@ -10223,7 +10240,7 @@ function bindXpk(box){
     else if(p === "lite") xpkSet(["ip","motif","chara","cat","cost","sug","status","ship","fs","note"]);
     else if(p === "money") xpkSet(["cust","ip","motif","chara","price","profit","status","settle","rate","settled"]);
     else if(p === "cust") xpkSet(["ip","motif","chara","cat","grade","flt","price","fs"]);
-    else if(p === "label") xpkSet(["code","ip","motif","price","note"]);   // 贴纸上的那五项
+    else if(p === "label") xpkSet(["code","ip","motif","chara","cat","type","price","note"]);   // 贴纸：编号 / IP / 柄图 / 角色 / 品类 / 类型 / 售价 / 备注
     xpkPaint();
   });
 }
