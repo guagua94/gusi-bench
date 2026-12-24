@@ -561,6 +561,38 @@ button.pill.tagbtn:focus-visible{outline:2px solid var(--brand);outline-offset:1
 .pend-l .cd{white-space:nowrap}
 .pend-l i b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
 .pend-row .mini-btn{height:34px;font-size:12px;padding:0 12px}
+/* 待发货清单：一单一块，每件一行（编号 / 品名 / 金额），窄屏品名折到第二行 */
+.pg{padding:11px 2px 12px;border-bottom:1px solid var(--line2)}
+.pg:first-child{padding-top:2px}
+.pg:last-child{border-bottom:0;padding-bottom:2px}
+.pg-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pg-top>b{font-size:14px;font-weight:700;line-height:1.4;letter-spacing:.01em}
+.pg-cust{font-size:10px;font-weight:500;color:var(--sub);background:#F1F7FD;border:1px solid var(--line);
+  border-radius:999px;padding:0 6px;line-height:1.6;white-space:nowrap}
+.pg-sum{margin-left:auto;font-size:11.5px;color:var(--sub);white-space:nowrap}
+.pg-sum b{font-family:var(--f-num);font-weight:600;font-size:12.5px;color:var(--text)}
+.pg-items{margin-top:5px;display:flex;flex-direction:column;gap:4px}
+.pg-it{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pg-code{flex:none;font-family:var(--f-num);font-weight:700;font-size:12px;letter-spacing:.03em;color:var(--text)}
+.pg-nm{flex:1 1 100px;min-width:0;font-size:11.5px;color:var(--sub);line-height:1.55;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-amt{flex:none;margin-left:auto;font-family:var(--f-num);font-weight:600;font-size:12px;color:var(--text);font-variant-numeric:tabular-nums}
+.pg-act{display:flex;align-items:center;gap:6px;margin-top:9px;flex-wrap:wrap}
+.pg-hint{flex:1;min-width:90px;font-size:11px;color:var(--sub);line-height:1.5;word-break:break-all}
+.pg-btn{flex:none;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;
+  color:var(--brand);font-size:12px;font-weight:600;font-family:inherit;letter-spacing:.01em;cursor:pointer;
+  display:inline-flex;align-items:center;gap:4px;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.pg-btn svg{width:12px;height:12px;flex:none}
+.pg-btn.pri{border-color:var(--brand);background:var(--brand);color:#fff;font-weight:700;padding:0 15px}
+.pg-btn.ok{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+@media (hover:hover){
+  .pg-btn:not(.pri):not(.ok):hover{border-color:var(--brand);background:var(--brand-soft)}
+  .pg-btn.pri:hover{background:var(--brand-dark,#155E93);border-color:var(--brand-dark,#155E93)}
+}
+@media (max-width:520px){
+  .pg-nm{order:3;flex:1 1 100%;white-space:normal;overflow:visible}
+  .pg-amt{order:2}
+}
 .lot-card{padding:11px 2px;border-bottom:1px solid var(--line2)}
 .lot-card:last-child{border-bottom:0}
 .lot-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -955,6 +987,30 @@ button.dt-sum-c:active{background:var(--brand-soft);border-color:#e6cfb8}
    所以这一屏把底部 padding 交给 .xpk-foot 自己管 */
 .p-xpk{padding-bottom:0}
 .p-xpk .xpk-foot{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+/* 2026-12-24 导出范围改成多选：来源 / 寄售人、IP 可叠着勾，选空=不限 */
+.xpk-chips .chip{font-family:inherit;cursor:pointer}
+.xpk-chips .chip em{margin-left:5px;font-style:normal;font-size:11px;font-weight:400;opacity:.72;font-variant-numeric:tabular-nums}
+.xpk-chips .chip.on em{opacity:.88}
+.xpk-clr{margin-left:auto;flex:none;font-family:inherit;font-size:11px;color:var(--sub);background:transparent;
+  border:0;padding:2px;cursor:pointer;letter-spacing:.02em}
+.xpk-clr[hidden]{display:none}
+.xpk-more{display:flex;align-items:center;gap:8px;margin:8px 0 6px}
+.xpk-more-b{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-family:inherit;font-size:12px;color:var(--text);background:var(--bg);border:1px solid var(--line);
+  border-radius:9px;padding:8px 10px;text-align:left;cursor:pointer}
+.xpk-more-b em{font-style:normal;font-size:11px;color:var(--sub);margin-left:6px;letter-spacing:0}
+.xpk-more-b .s{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--sub)}
+.xpk-more-b .s b{font-weight:600;font-variant-numeric:tabular-nums}
+.xpk-more-b .s b.on{color:var(--brand)}
+.xpk-more-b i{font-style:normal;display:inline-block;transition:transform .16s}
+.xpk-more-b.open i{transform:rotate(180deg)}
+.xpk-ips[hidden]{display:none}
+.xpk-rng{color:var(--sub)}
+/* 状态四颗固定一行；面板内容变长后副标题别被 flex 压成 0 高 */
+.xpk-chips.xpk-st{grid-template-columns:repeat(4,minmax(0,1fr))}
+.xpk-chips.xpk-sort{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (min-width:390px){ .xpk-chips.xpk-sort{grid-template-columns:repeat(5,minmax(0,1fr))} }
+.p-xpk .memo-s{flex:none}
 .paste-ta{height:132px;min-height:88px;font-size:13px;line-height:1.7}
 .paste-hint{font-size:11.5px;color:var(--sub);line-height:1.6;margin-top:8px}
 .paste-hint b{color:var(--brand);font-weight:600}
@@ -1384,6 +1440,7 @@ button.dt-sum-c:active{background:var(--brand-soft);border-color:#e6cfb8}
   #csvp .memo-p{left:50%;right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);
     width:640px;max-height:86vh;border-radius:16px;animation:pop .16s ease-out}
   #csvp .xpk-chips{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #csvp .xpk-chips.xpk-sort{grid-template-columns:repeat(5,minmax(0,1fr))}
   #csvp .xpk-cols{grid-template-columns:repeat(3,minmax(0,1fr))}
   /* 文案类弹层同理：全宽抽屉会把一行文案拉成一千多像素的长条，眼睛来回扫很累。
      单件文案 / 整组文案 / 拍卖文案共用 #memo 这一个容器，一起收成 640 对话框。
@@ -5955,6 +6012,22 @@ function initLedger(){
   var pl = $("pendList");
   if(pl){
     pl.onclick = function(e){
+      var cp = e.target.closest ? e.target.closest("button[data-cp]") : null;
+      if(cp){
+        var cg = pendingGroups()[+cp.dataset.cp];
+        if(!cg) return;
+        var cwho = srcOf(cg.items[0]) === "self" ? "自购" : cg.who;
+        copyText(pendingText(cg), cwho + " 这单清单已复制");
+        cp.classList.add("ok");
+        var ct = cp.querySelector(".t");
+        if(ct){ if(!cp.__old) cp.__old = ct.textContent; ct.textContent = "已复制 ✓"; }
+        clearTimeout(cp.__t);
+        cp.__t = setTimeout(function(){
+          cp.classList.remove("ok");
+          if(ct) ct.textContent = cp.__old || "复制清单";
+        }, 1600);
+        return;
+      }
       var b = e.target.closest ? e.target.closest("button[data-pg]") : null;
       if(!b) return;
       shipGroup(pendingGroups()[+b.dataset.pg]);
@@ -9504,6 +9577,29 @@ function pendingGroups(){
   });
   return order.map(function(k){ return m[k]; });
 }
+// 待发货每件的品名：IP · 柄图 · 角色 · 品类 · 成色（没有的就跳过）；全空返回空串
+function pendBits(it){
+  var bits = [];
+  if(it.ip) bits.push(it.ip);
+  if(it.motif) bits.push(it.motif);
+  if(it.chara) bits.push(it.chara);
+  var cn = catName(it.cat);
+  if(cn) bits.push(cn);
+  if(it.type === "mint") bits.push("全新未拆");
+  else if(it.grade) bits.push("中古 " + it.grade);
+  return bits.join(" · ");
+}
+// 一单的复制清单：客户 + 每件编号 / 品名 / 售价 + 合计，照着拣货或粘给快递
+function pendingText(g){
+  var selfBuy = srcOf(g.items[0]) === "self";
+  var head = selfBuy ? "自购" : (g.who === "未填客户编号" ? g.who : g.who + "（客户编号）");
+  var L = [head];
+  g.items.forEach(function(x){
+    L.push([String(x.code || "").trim() || "未编号", pendBits(x), moneyC(x.price || 0)].filter(Boolean).join(" "));
+  });
+  L.push("合计 " + g.items.length + " 件 " + moneyC(g.sum));
+  return L.join("\n");
+}
 function renderPending(){
   var card = $("pendCard"), box = $("pendList");
   if(!card || !box) return;
@@ -9512,16 +9608,28 @@ function renderPending(){
   card.style.display = "";
   var n = gs.reduce(function(s, g){ return s + g.items.length; }, 0);
   var nn = $("pendN");
-  if(nn) nn.textContent = n + " 件 · " + gs.length + " 个收件人";
+  if(nn) nn.textContent = n + " 件 · " + gs.length + " 单";
   box.innerHTML = gs.map(function(g, gi){
-    return '<div class="pend-row">' +
-      '<div class="pend-l"><b>' + esc(g.who) + '</b>' +
-        '<i>' + g.items.length + ' 件 · 合计 <b>' + money0(g.sum) + '</b></i>' +
-        '<span class="cds">' + g.items.map(function(x){
-          return '<span class="cd">' + esc(String(x.code || "").trim() || "未编号") + '</span>';
-        }).join("、") + '</span></div>' +
-      '<button class="mini-btn" type="button" data-pg="' + gi + '">填单号发货</button>' +
-    '</div>';
+    var selfBuy = srcOf(g.items[0]) === "self";
+    var tr = "";
+    g.items.forEach(function(x){ if(!tr && x.track) tr = String(x.track); });
+    return '<div class="pg">' +
+      '<div class="pg-top"><b>' + esc(g.who) + '</b>' +
+        (selfBuy ? '' : '<span class="pg-cust">客户编号</span>') +
+        '<span class="pg-sum">' + g.items.length + ' 件 · 合计 <b>' + moneyC(g.sum) + '</b></span></div>' +
+      '<div class="pg-items">' + g.items.map(function(x){
+        var t = pendBits(x);
+        return '<div class="pg-it">' +
+          '<span class="pg-code">' + esc(String(x.code || "").trim() || "未编号") + '</span>' +
+          (t ? '<span class="pg-nm">' + esc(t) + '</span>' : '') +
+          '<span class="pg-amt">' + moneyC(x.price || 0) + '</span></div>';
+      }).join("") + '</div>' +
+      '<div class="pg-act">' +
+        '<span class="pg-hint">' + (tr ? '单号 ' + esc(tr) : '单号未填') + '</span>' +
+        '<button class="pg-btn" type="button" data-cp="' + gi + '" aria-label="复制这一单的清单">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg><span class="t">复制清单</span></button>' +
+        '<button class="pg-btn pri" type="button" data-pg="' + gi + '">填单号发货</button>' +
+      '</div></div>';
   }).join("");
 }
 // 给一整单填单号并标记已发货
@@ -9529,7 +9637,7 @@ function shipGroup(g){
   if(!g || !g.items.length) return;
   uiAsk({
     title: "填单号发货",
-    sub: g.who + " · " + g.items.length + " 件 · 合计 " + money0(g.sum),
+    sub: g.who + " · " + g.items.length + " 件 · 合计 " + moneyC(g.sum),
     value: g.items[0].track || "",
     placeholder: "如 SF1234567890，可留空",
     hint: "单号会记到这 " + g.items.length + " 件上；留空也能标记已发货。",
@@ -10128,9 +10236,60 @@ function downloadTemplate(){
 // 上一次的选择记在 XPK_MEM 里，同一个用途每周导一次不用重新勾。
 // 2026-12-13：再往下一层落到本机（XPK_KEY），刷新/关页/过几天再开都还是上次那套。
 // 只存本机不同步云：同一台机器换人用，各自的列习惯互不覆盖。
+// 2026-12-24：范围改成可叠加的多选——状态（单选）× 来源 / 寄售人（多选）× IP（多选，折叠）。
+//   原来只有一串单选「自购·IP」组，选不出「全部自购」或「某个寄售人的全部件」，而且组只算在库件。
+//   行序可选：按编号 / 最新记入 / 最早记入 / 价高在前 / 按来源归堆（XPK_SORT），和范围、列一起记在本机。
 var XPK = null, XPK_MEM = null, XPK_BOUND = false, XPK_GRP = {};
 var XPK_KEY = KEY + "_xpk";
 var XPK_SAVE_OFF = false;            // 导模板这种「固定全列」的入口不写记忆
+var XPK_ST = [["all","全部件"],["stock","在库"],["sold","已售出"],["unlab","未贴标签"]];
+// 2026-12-24：导出行序可选，选好后和范围 / 列一起记在本机
+var XPK_SORT = [["code","按编号","按编号从小到大"],["tnew","最新在前","最新记入在前"],["told","最早在前","最早记入在前"],["price","价高在前","价格从高到低"],["src","按来源","按来源 / 寄售人归堆"]];
+
+// 来源身份：自购一类；回收 / 寄售按客户归堆，没有客户号的并到「未填客户」
+function xpkWho(i){
+  if(srcOf(i) === "self") return "self";
+  return "c:" + (String(i.cust || "").trim() || "未填客户");
+}
+function xpkWhoLabel(k){
+  if(k === "self") return "自购";
+  return k.indexOf("c:") === 0 ? k.slice(2) : String(k);
+}
+function xpkIp(i){ return String(i.ip || "").trim() || "未填 IP"; }
+function xpkStrList(a){
+  var out = [];
+  if(a && a.length) for(var i = 0; i < a.length; i++){
+    if(typeof a[i] === "string" && a[i] && out.indexOf(a[i]) < 0) out.push(a[i]);
+  }
+  return out;
+}
+function xpkHasScope(s){ for(var i = 0; i < XPK_ST.length; i++){ if(XPK_ST[i][0] === s) return true; } return false; }
+function xpkHasOrder(o){ for(var i = 0; i < XPK_SORT.length; i++){ if(XPK_SORT[i][0] === o) return true; } return false; }
+function xpkOrderLong(){
+  var o = (XPK && XPK.order) || "code";
+  for(var i = 0; i < XPK_SORT.length; i++){ if(XPK_SORT[i][0] === o) return XPK_SORT[i][2]; }
+  return XPK_SORT[0][2];
+}
+
+// 可选来源 / IP 列表：按「账号能看到的件」现算，不剔除已售与自留，导已售件时才选得中
+function xpkBuildOpts(){
+  var who = [], whoAt = {}, ips = [], ipAt = {};
+  visItems().forEach(function(i){
+    var w = xpkWho(i);
+    if(whoAt[w] == null){ whoAt[w] = who.length; who.push({k: w, label: xpkWhoLabel(w), n: 0}); }
+    who[whoAt[w]].n++;
+    var p = xpkIp(i);
+    if(ipAt[p] == null){ ipAt[p] = ips.length; ips.push({k: p, label: p, n: 0}); }
+    ips[ipAt[p]].n++;
+  });
+  // 自购排最前，其余件多的在前；IP 同理，常用的排前面
+  who.sort(function(a, b){
+    if((a.k === "self") !== (b.k === "self")) return a.k === "self" ? -1 : 1;
+    return b.n - a.n || a.k.localeCompare(b.k, "zh-Hans");
+  });
+  ips.sort(function(a, b){ return b.n - a.n || a.k.localeCompare(b.k, "zh-Hans"); });
+  XPK.who = who; XPK.ipsAll = ips;
+}
 
 function xpkLoad(){
   try{
@@ -10140,26 +10299,18 @@ function xpkLoad(){
     CSV_ORDER.forEach(function(k){ if(o.cols && o.cols[k]){ cols[k] = 1; any = 1; } });
     if(!any) return null;              // 空的或坏了就当没存过，退回全选
     cols.code = 1;
-    return {scope: typeof o.scope === "string" ? o.scope : "all",
-            sig: typeof o.sig === "string" ? o.sig : "", cols: cols};
+    var sc = typeof o.scope === "string" ? o.scope : "all";
+    if(!xpkHasScope(sc)) sc = "all";   // 旧版记的是「第几组」，组会挪位，直接回到全部
+    var od = (typeof o.order === "string" && xpkHasOrder(o.order)) ? o.order : "code";   // 老记忆没有顺序就默认按编号
+    return {scope: sc, srcs: xpkStrList(o.srcs), ips: xpkStrList(o.ips), order: od, cols: cols};
   }catch(e){ return null; }
-}
-
-// 组的下标会变（卖完/删光/换来源），所以记的是「自购|IP」「回收|客户|IP」这种稳定签名
-function xpkGSig(g){
-  if(!g) return "";
-  return (g.self ? "S|" : String(g.src || "").toUpperCase() + "|" + String(g.cust || "").toUpperCase() + "|") +
-    String(g.ip || "").toUpperCase();
 }
 
 function xpkSave(){
   if(!XPK || XPK_SAVE_OFF) return;      // 备份入口只是看一眼整库，别把上次的精简预设冲掉
-  var sig = "";
-  if(XPK.scope.indexOf("g:") === 0) sig = xpkGSig(XPK.gl[parseInt(XPK.scope.slice(2), 10)]);
-  XPK_MEM = {scope: XPK.scope, sig: sig, cols: xpkCopy(XPK.cols)};
-  if(XPK_SAVE_OFF) return;
+  XPK_MEM = {scope: XPK.scope, srcs: XPK.srcs.slice(), ips: XPK.ips.slice(), order: XPK.order, cols: xpkCopy(XPK.cols)};
   try{
-    localStorage.setItem(XPK_KEY, JSON.stringify({scope: XPK.scope, sig: sig, cols: xpkCopy(XPK.cols), at: Date.now()}));
+    localStorage.setItem(XPK_KEY, JSON.stringify({scope: XPK.scope, srcs: XPK.srcs, ips: XPK.ips, order: XPK.order, cols: xpkCopy(XPK.cols), at: Date.now()}));
   }catch(e){}
 }
 
@@ -10176,55 +10327,106 @@ function xpkSet(list){
 
 function openExportPick(full){
   if(!S.items.length){ toast("还没有数据"); return; }
-  // 从「备份」进来：整库 26 列；其他入口按上次记的来（footer 会提示「备份建议全选」）
+  // 从「备份」进来：整库 26 列、范围全部；其他入口按上次记的来（footer 会提示「备份建议全选」）
   var mem = XPK_MEM || xpkLoad();
+  var useMem = !full && mem;
   XPK = {
-    scope: (full || !mem || !mem.scope) ? "all" : mem.scope,
-    cols: (!full && mem && mem.cols) ? xpkCopy(mem.cols) : xpkAllCols(),
-    gl: [],
-    backup: !!full
+    scope: useMem && xpkHasScope(mem.scope) ? mem.scope : "all",
+    srcs: useMem ? xpkStrList(mem.srcs) : [],
+    ips: useMem ? xpkStrList(mem.ips) : [],
+    order: (useMem && xpkHasOrder(mem.order)) ? mem.order : "code",
+    ipOpen: false,
+    cols: (useMem && mem.cols) ? xpkCopy(mem.cols) : xpkAllCols(),
+    backup: !!full,
+    who: [], ipsAll: []
   };
   XPK.cols.code = 1;
   XPK.cols.lab = 1;          // 标签列默认勾上，老记忆里没有它
-  try{ XPK.gl = buildGroupList().list || []; }catch(e){ XPK.gl = []; }
   XPK_SAVE_OFF = !!full;
-  // 上次选的组这次可能已经卖完/删光了，退回「全部」别导出一张空表；
-  // 组的下标会挪位，所以按签名找同一个组
-  if(XPK.scope.indexOf("g:") === 0){
-    var gi = parseInt(XPK.scope.slice(2), 10), cur = XPK.gl[gi], want = mem && mem.sig;
-    if(!cur || (want && xpkGSig(cur) !== want)){
-      var hit = -1;
-      for(var x = 0; x < XPK.gl.length; x++){
-        if(want && xpkGSig(XPK.gl[x]) === want){ hit = x; break; }
-      }
-      XPK.scope = hit >= 0 ? "g:" + hit : "all";
-    }
-  }
+  xpkBuildOpts();
+  // 上次选过的来源 / IP 这次可能已经卖完删光了，清掉不存在的，免得勾着却筛成空表
+  var wk = XPK.who.map(function(x){ return x.k; }), ik = XPK.ipsAll.map(function(x){ return x.k; });
+  XPK.srcs = XPK.srcs.filter(function(k){ return wk.indexOf(k) >= 0; });
+  XPK.ips  = XPK.ips.filter(function(k){ return ik.indexOf(k) >= 0; });
   renderPick();
 }
 
-function xpkList(){
+// 导出行序：按编号（默认，自然数序 G99 在 G100 前）/ 最新记入 / 最早记入 / 价高在前 / 按来源归堆
+// 主键并列时再按编号、记入时间兜底，同样的数据每次导出来顺序一样
+function xpkSort(arr){
+  var o = (XPK && XPK.order) || "code";
+  if(o === "src"){
+    // 组序照面板里来源 chip 的顺序（自购最前，其余件多的在前），组内按编号升序
+    var rk = {}, w = (XPK && XPK.who) || [], i;
+    for(i = 0; i < w.length; i++) rk[w[i].k] = i;
+    var dec = arr.map(function(it){
+      var r = rk[xpkWho(it)];
+      return {it: it, r: r == null ? 9999 : r};
+    });
+    dec.sort(function(a, b){
+      return (a.r - b.r) || codeCmp(a.it.code, b.it.code) || ((a.it.t || 0) - (b.it.t || 0));
+    });
+    return dec.map(function(x){ return x.it; });
+  }
+  return arr.slice().sort(function(a, b){
+    var c = 0;
+    if(o === "tnew") c = (b.t || 0) - (a.t || 0);
+    else if(o === "told") c = (a.t || 0) - (b.t || 0);
+    else if(o === "price") c = (Number(b.price) || 0) - (Number(a.price) || 0);
+    if(c) return c;
+    c = codeCmp(a.code, b.code);
+    if(c) return c;
+    return (a.t || 0) - (b.t || 0);
+  });
+}
+function xpkPool(){
   var all = visItems(), s = XPK.scope;
   if(s === "stock") return all.filter(function(i){ return i.status !== "已售出"; });
   if(s === "sold")  return all.filter(function(i){ return i.status === "已售出"; });
   if(s === "unlab") return all.filter(function(i){ return !i.lab; });
-  if(s.indexOf("g:") === 0){
-    var g = XPK.gl[parseInt(s.slice(2), 10)];
-    return g ? g.items.slice() : [];
-  }
   return all;
+}
+function xpkList(){
+  var arr = xpkPool();
+  if(XPK.srcs.length) arr = arr.filter(function(i){ return XPK.srcs.indexOf(xpkWho(i)) >= 0; });
+  if(XPK.ips.length)  arr = arr.filter(function(i){ return XPK.ips.indexOf(xpkIp(i)) >= 0; });
+  return xpkSort(arr);
+}
+
+// 一句话说清现在导的是哪一批（给底部小结和文件名用）
+function xpkRangeTxt(){
+  var parts = [], i;
+  for(i = 0; i < XPK_ST.length; i++){ if(XPK_ST[i][0] === XPK.scope){ parts.push(XPK_ST[i][1]); break; } }
+  if(!parts.length) parts.push("全部件");
+  if(XPK.srcs.length){
+    var ws = XPK.srcs.map(xpkWhoLabel);
+    parts.push(ws.length <= 2 ? ws.join("、") : ws.slice(0, 2).join("、") + " 等 " + ws.length + " 个来源");
+  }
+  if(XPK.ips.length){
+    parts.push("IP：" + (XPK.ips.length <= 2 ? XPK.ips.join("、") : XPK.ips.slice(0, 2).join("、") + " 等 " + XPK.ips.length + " 个"));
+  }
+  return parts.join(" · ");
 }
 
 function renderPick(){
-  var chips = [["all","全部件"],["stock","在库"],["sold","已售出"],["unlab","未贴标签"]].map(function(p){
-    return '<button class="chip' + (XPK.scope === p[0] ? " on" : "") + '" data-xsc="' + p[0] + '">' + p[1] + '</button>';
-  });
-  XPK.gl.forEach(function(g, gi){
-    var key = "g:" + gi;
-    var txt = (g.self ? "自购" : (g.cust || "未填客户")) + "·" + (g.ip || "未填IP");
-    chips.push('<button class="chip' + (XPK.scope === key ? " on" : "") +
-      '" data-xsc="' + key + '">' + esc(txt) + '</button>');
-  });
+  var stChips = XPK_ST.map(function(p){
+    var on = XPK.scope === p[0];
+    return '<button type="button" class="chip' + (on ? " on" : "") + '" data-xsc="' + p[0] + '" aria-pressed="' + (on ? "true" : "false") + '">' + p[1] + '</button>';
+  }).join("");
+  var srcChips = XPK.who.map(function(o){
+    var on = XPK.srcs.indexOf(o.k) >= 0;
+    return '<button type="button" class="chip' + (on ? " on" : "") + '" data-xm="src" data-v="' + esc(o.k) + '" aria-pressed="' + (on ? "true" : "false") + '">' +
+      esc(o.label) + '<em>' + o.n + '</em></button>';
+  }).join("");
+  var ipChips = XPK.ipsAll.map(function(o){
+    var on = XPK.ips.indexOf(o.k) >= 0;
+    return '<button type="button" class="chip' + (on ? " on" : "") + '" data-xm="ip" data-v="' + esc(o.k) + '" aria-pressed="' + (on ? "true" : "false") + '">' +
+      esc(o.label) + '<em>' + o.n + '</em></button>';
+  }).join("");
+  var sortChips = XPK_SORT.map(function(p){
+    var on = XPK.order === p[0];
+    return '<button type="button" class="chip' + (on ? " on" : "") + '" data-xsort="' + p[0] + '" aria-pressed="' + (on ? "true" : "false") + '">' + p[1] + '</button>';
+  }).join("");
 
   // 按组归拢，但输出顺序仍以 CSV_COLS 为准（见 xpkKeys）
   var order = [], byG = {};
@@ -10252,9 +10454,22 @@ function renderPick(){
   box.innerHTML =
     '<div class="mask"></div><div class="memo-p p-xpk">' +
       '<div class="memo-h xpk-h">导出 CSV</div>' +
-      '<div class="memo-s">选好范围和列，生成后还能复制或下载</div>' +
-      '<div class="xpk-t">导哪些件<em>按当前账号能看到的算</em></div>' +
-      '<div class="xpk-chips">' + chips.join("") + '</div>' +
+      '<div class="memo-s">选好范围、顺序和列，生成后还能复制或下载</div>' +
+      '<div class="xpk-t">导哪些件</div>' +
+      '<div class="xpk-chips xpk-st">' + stChips + '</div>' +
+      '<div class="xpk-t">按来源 / 寄售人<em>可多选，不选=全部</em>' +
+        '<button type="button" class="xpk-clr" data-xclr="src"' + (XPK.srcs.length ? "" : " hidden") + '>清空</button></div>' +
+      '<div class="xpk-chips">' + srcChips + '</div>' +
+      '<div class="xpk-more">' +
+        '<button type="button" class="xpk-more-b' + (XPK.ipOpen ? " open" : "") + '" data-xip="1" aria-expanded="' + (XPK.ipOpen ? "true" : "false") + '">' +
+          '<span>按 IP 细选<em>可选，可多选</em></span>' +
+          '<span class="s"><b data-xipn' + (XPK.ips.length ? ' class="on"' : '') + '>' + (XPK.ips.length ? "已选 " + XPK.ips.length + " 个" : "不限") + '</b><i>▾</i></span>' +
+        '</button>' +
+        '<button type="button" class="xpk-clr" data-xclr="ip"' + (XPK.ips.length ? "" : " hidden") + '>清空</button>' +
+      '</div>' +
+      '<div class="xpk-chips xpk-ips"' + (XPK.ipOpen ? "" : " hidden") + '>' + ipChips + '</div>' +
+      '<div class="xpk-t">导出顺序<em>表里的行按什么排</em></div>' +
+      '<div class="xpk-chips xpk-sort">' + sortChips + '</div>' +
       '<div class="xpk-t">要带的列</div>' +
       '<div class="xpk-pre">' +
         '<button type="button" data-xp="all">全选 ' + CSV_COLS.length + ' 列</button>' +
@@ -10286,8 +10501,29 @@ function xpkPaint(){
   // 选择一变就记账，下次打开还是这套（点「取消」也留，省得重勾一遍）
   xpkSave();
   Array.prototype.forEach.call(box.querySelectorAll("[data-xsc]"), function(b){
-    b.classList.toggle("on", b.getAttribute("data-xsc") === XPK.scope);
+    var on = b.getAttribute("data-xsc") === XPK.scope;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
   });
+  // 来源 / IP 是多选：每个按钮独立看自己在不在选中列表里
+  Array.prototype.forEach.call(box.querySelectorAll("[data-xm]"), function(b){
+    var arr = b.getAttribute("data-xm") === "src" ? XPK.srcs : XPK.ips;
+    var on = arr.indexOf(b.getAttribute("data-v")) >= 0;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  Array.prototype.forEach.call(box.querySelectorAll("[data-xsort]"), function(b){
+    var on = b.getAttribute("data-xsort") === XPK.order;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  var clrS = box.querySelector('[data-xclr="src"]'); if(clrS) clrS.hidden = !XPK.srcs.length;
+  var clrI = box.querySelector('[data-xclr="ip"]');  if(clrI) clrI.hidden = !XPK.ips.length;
+  var xn = box.querySelector("[data-xipn]");
+  if(xn){
+    xn.textContent = XPK.ips.length ? "已选 " + XPK.ips.length + " 个" : "不限";
+    xn.classList.toggle("on", !!XPK.ips.length);
+  }
   Array.prototype.forEach.call(box.querySelectorAll("[data-xc]"), function(b){
     b.classList.toggle("on", !!XPK.cols[b.getAttribute("data-xc")]);
   });
@@ -10305,6 +10541,7 @@ function xpkPaint(){
   if(n){
     n.innerHTML = keys.length
       ? '将导出 <b>' + list.length + '</b> 件 · <b>' + keys.length + '</b> 列' +
+        '<br><span class="xpk-rng">范围：' + esc(xpkRangeTxt()) + ' · 顺序：' + esc(xpkOrderLong()) + '</span>' +
         (XPK.backup && keys.length < CSV_ORDER.length ? ' <i>备份建议全选 ' + CSV_ORDER.length + ' 列</i>' : "")
       : '<i>至少留一列</i>';
   }
@@ -10333,11 +10570,36 @@ function bindXpk(box){
   XPK_BOUND = true;
   box.addEventListener("click", function(e){
     var t = e.target;
-    while(t && t !== box && !(t.getAttribute && (t.getAttribute("data-xsc") ||
+    while(t && t !== box && !(t.getAttribute && (t.getAttribute("data-xsc") || t.getAttribute("data-xm") ||
+            t.getAttribute("data-xsort") || t.getAttribute("data-xip") || t.getAttribute("data-xclr") ||
             t.getAttribute("data-xc") || t.getAttribute("data-xp") || t.getAttribute("data-xg")))) t = t.parentNode;
     if(!t || t === box || !XPK) return;
     var sc = t.getAttribute("data-xsc"), ck = t.getAttribute("data-xc"), gk = t.getAttribute("data-xg");
     if(sc){ XPK.scope = sc; xpkPaint(); return; }
+    var so = t.getAttribute("data-xsort");
+    if(so){ if(xpkHasOrder(so)) XPK.order = so; xpkPaint(); return; }
+    var xm = t.getAttribute("data-xm");
+    if(xm){
+      var arr = xm === "src" ? XPK.srcs : XPK.ips, v = t.getAttribute("data-v");
+      var at = arr.indexOf(v);
+      if(at >= 0) arr.splice(at, 1); else arr.push(v);
+      xpkPaint();
+      return;
+    }
+    if(t.getAttribute("data-xip")){
+      var wrap = box.querySelector(".xpk-ips");
+      XPK.ipOpen = !XPK.ipOpen;
+      if(wrap) wrap.hidden = !XPK.ipOpen;
+      t.classList.toggle("open", XPK.ipOpen);
+      t.setAttribute("aria-expanded", XPK.ipOpen ? "true" : "false");
+      return;
+    }
+    var xclr = t.getAttribute("data-xclr");
+    if(xclr){
+      if(xclr === "src") XPK.srcs = []; else XPK.ips = [];
+      xpkPaint();
+      return;
+    }
     if(gk){ xpkGroup(gk); xpkPaint(); return; }
     if(ck){
       if(ck === "code"){ XPK.cols.code = 1; xpkPaint(); return; }   // 编号不给取消
@@ -10356,24 +10618,28 @@ function bindXpk(box){
 }
 
 function xpkName(){
-  var tag = "", s = XPK.scope;
-  if(s === "stock") tag = "在库";
-  else if(s === "sold") tag = "已售";
-  else if(s.indexOf("g:") === 0){
-    var g = XPK.gl[parseInt(s.slice(2), 10)];
-    if(g) tag = (g.self ? "自购" : (g.cust || "回收")) + "-" + (g.ip || "未填IP");
-  }
-  tag = tag.replace(/[\\/:*?"<>|\s]+/g, "");
+  var st = "";
+  if(XPK.scope === "stock") st = "在库";
+  else if(XPK.scope === "sold") st = "已售";
+  else if(XPK.scope === "unlab") st = "未贴标签";
+  var parts = [];
+  if(st) parts.push(st);
+  if(XPK.srcs.length === 1) parts.push(xpkWhoLabel(XPK.srcs[0]));
+  else if(XPK.srcs.length === 2) parts.push(XPK.srcs.map(xpkWhoLabel).join("、"));
+  else if(XPK.srcs.length > 2) parts.push(XPK.srcs.length + "个来源");
+  if(XPK.ips.length === 1) parts.push(XPK.ips[0]);
+  else if(XPK.ips.length > 1) parts.push(XPK.ips.length + "个IP");
+  var tag = parts.join("-").replace(/[\\/:*?"<>|\s]+/g, "");
   return "谷饲档案-" + (tag ? tag + "-" : "") + stamp() + ".csv";
 }
 
 function xpkGen(){
   var list = xpkList(), keys = xpkKeys();
   if(!keys.length){ toast("至少留一列"); return; }
-  if(!list.length){ toast("该范围没有件"); return; }
+  if(!list.length){ toast("这个范围没有件"); return; }
   var b = buildCSV(list, keys), name = xpkName();
   xpkSave();
-  var whole = keys.length === CSV_ORDER.length && XPK.scope === "all" && list.length === visItems().length;
+  var whole = keys.length === CSV_ORDER.length && XPK.scope === "all" && !XPK.srcs.length && !XPK.ips.length && list.length === visItems().length;
   var ok = false;
   try{ ok = tryDownload(b.csv, name); }catch(e){ ok = false; }
   // 只导了一部分就不算「整库备份过」，别把备份卡上的日期刷掉
