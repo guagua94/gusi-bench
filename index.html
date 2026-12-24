@@ -533,7 +533,7 @@ body.has-batch .wrap{padding-bottom:calc(200px + env(safe-area-inset-bottom))}
   #p-shoot .memo-bar button:first-child{flex:1 1 100%}
 }
 .pill{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--brand-soft);
-  color:var(--brand);font-size:11.5px;font-weight:600;margin-left:6px;vertical-align:1px}
+  color:var(--brand);font-size:11.5px;font-weight:600;margin-left:6px;vertical-align:1px;white-space:nowrap}
 .pill.gray{background:var(--line2);color:var(--sub)}
 .pill.xy{background:var(--xy-soft);color:var(--xy)}
 .pill.out{background:var(--line2);border:1px solid var(--line);color:var(--sub)}
@@ -1339,8 +1339,8 @@ button.dt-sum-c:active{background:var(--brand-soft);border-color:#e6cfb8}
   /* 台账：宽屏下按表头对列，编号和金额不用横跨一屏去对 */
   /* 表头条做成一张跟卡片一样的白条：同一套栅格、同一个左右 padding，
      列的边线和下面每张卡上的字段对齐；不再是悬在页面上的一行灰字 */
-  .lhead{display:grid;grid-template-columns:300px minmax(0,1fr) 122px 108px;
-    gap:0 16px;padding:0 14px;min-height:34px;align-items:center;
+  .lhead{display:grid;grid-template-columns:260px minmax(0,1fr) 96px 100px;
+    gap:0 14px;padding:0 14px;min-height:34px;align-items:center;
     background:var(--card);border:1px solid var(--line);border-radius:10px;
     margin:0 0 8px;font-size:11.5px;color:var(--sub);letter-spacing:.04em}
   .lhead .lh{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;letter-spacing:inherit;
@@ -1351,11 +1351,11 @@ button.dt-sum-c:active{background:var(--brand-soft);border-color:#e6cfb8}
   .lhead .lh em{font-style:normal;font-size:10.5px;opacity:.55;flex:none}
   .lhead .lh.on{color:var(--brand);font-weight:600}
   .lhead .lh.on em{opacity:1}
-  #p-ledger .it{display:grid;grid-template-columns:300px minmax(0,1fr) 122px 108px;
-    grid-template-rows:auto auto;gap:0 16px;align-items:center;padding:10px 14px}
+  #p-ledger .it{display:grid;grid-template-columns:260px minmax(0,1fr) 96px 100px;
+    grid-template-rows:auto auto;gap:0 14px;align-items:center;padding:10px 14px}
   #p-ledger .it>.main{display:contents}
   #p-ledger .it>.money{display:contents}
-  #p-ledger .it .code{grid-column:1;grid-row:1}
+  #p-ledger .it .code{grid-column:1;grid-row:1/span 2;align-self:center}
   #p-ledger .it .meta{grid-column:2;grid-row:1}
   #p-ledger .it .note{grid-column:2;grid-row:2;margin-top:1px}
   #p-ledger .it .money .p{grid-column:3;grid-row:1;text-align:right}
@@ -1629,11 +1629,14 @@ input::placeholder,textarea::placeholder{color:#8AA3BA}
   color:var(--sub);font-size:11.5px}
 /* 台账行：编号 / 内容 / 成本 / 售价 四列（桌面） */
 @media (min-width:900px){
-  .lhead{display:grid;grid-template-columns:170px minmax(0,1fr) 110px 128px;gap:0 16px;min-height:32px}
-  #p-ledger .it{display:grid;grid-template-columns:170px minmax(0,1fr) 110px 128px;gap:0 16px;
+  .lhead{display:grid;grid-template-columns:260px minmax(0,1fr) 96px 100px;gap:0 14px;min-height:32px}
+  #p-ledger .it{display:grid;grid-template-columns:260px minmax(0,1fr) 96px 100px;gap:0 14px;
     align-items:center;padding:12px 14px}
   #p-ledger .it>.main,#p-ledger .it>.money{display:contents}
-  #p-ledger .it .code{grid-column:1;grid-row:1/span 2;align-self:center;display:flex;align-items:center;gap:8px}
+  #p-ledger .it .code{grid-column:1;grid-row:1/span 2;align-self:center;display:flex;flex-direction:column;
+    align-items:flex-start;gap:5px;min-width:0}
+  #p-ledger .it .code .tags{display:flex;flex-wrap:wrap;gap:4px 5px;min-width:0;max-width:100%}
+  #p-ledger .it .code .tags .pill{margin-left:0}
   #p-ledger .it .meta{grid-column:2;grid-row:1}
   #p-ledger .it .note{grid-column:2;grid-row:2}
   #p-ledger .it .money .p{grid-column:3;grid-row:1;text-align:right}
@@ -2015,10 +2018,13 @@ select,input{border-radius:var(--r-m)}
 .fpop .fp-g>b{display:block;font-size:12px;font-weight:600;color:var(--sub);letter-spacing:.04em;margin:0 0 6px}
 
 @media (min-width:1024px){
-  .lhead{display:grid;grid-template-columns:170px minmax(0,1fr) 110px 128px;gap:0 16px;min-height:32px;padding:0 16px}
-  #p-ledger .it{display:grid;grid-template-columns:170px minmax(0,1fr) 110px 128px;gap:0 16px;align-items:center;padding:12px 16px}
+  .lhead{display:grid;grid-template-columns:260px minmax(0,1fr) 96px 100px;gap:0 14px;min-height:32px;padding:0 16px}
+  #p-ledger .it{display:grid;grid-template-columns:260px minmax(0,1fr) 96px 100px;gap:0 14px;align-items:center;padding:12px 16px}
   #p-ledger .it>.main,#p-ledger .it>.money{display:contents}
-  #p-ledger .it .code{grid-column:1;grid-row:1/span 2;align-self:center;display:flex;align-items:center;gap:8px}
+  #p-ledger .it .code{grid-column:1;grid-row:1/span 2;align-self:center;display:flex;flex-direction:column;
+    align-items:flex-start;gap:5px;min-width:0}
+  #p-ledger .it .code .tags{display:flex;flex-wrap:wrap;gap:4px 5px;min-width:0;max-width:100%}
+  #p-ledger .it .code .tags .pill{margin-left:0}
   #p-ledger .it .meta{grid-column:2;grid-row:1}
   #p-ledger .it .note{grid-column:2;grid-row:2}
   #p-ledger .it .money .p{grid-column:3;grid-row:1;text-align:right}
@@ -9709,7 +9715,7 @@ function render(){
       (BATCH.on && BATCH.ids[i.id] ? " bpick" : "") + '" data-id="' + i.id + '">' +
       (BATCH.on ? '<span class="bck" aria-hidden="true"></span>' : "") +
       '<div class="main">' +
-        '<div class="code">' + hl(i.code, kws) +
+        '<div class="code"><span class="cd">' + hl(i.code, kws) + '</span><span class="tags">' +
           (selfOnlySource()
             ? '<span class="pill gray">' + SRC_NAME[src] + '</span>'
             : qTagBtn(src === "self" ? "gray" : (con ? "con" : "gray"), SRC_NAME[src], "src",
@@ -9730,7 +9736,7 @@ function render(){
           (con && i.status === "已售出" && i.settled ? '<span class="pill">已结算</span>' : "") +
           (lotOfItem(i.id) ? '<span class="pill lot">在拍</span>' : "") +
           qTagBtn(i.lab ? "ok" : "pend", i.lab ? "已贴标" : "未贴标", "lab",
-            i.lab ? "点一下改回未贴标" : "点一下标记已贴标") + '</div>' +
+            i.lab ? "点一下改回未贴标" : "点一下标记已贴标") + '</span></div>' +
         '<div class="meta">' + (hl(i.ip, kws)||"—") +
           (i.chara ? " · " + hl(i.chara, kws) : "") +
           (i.charaKind && splitChara(i.chara).length > 1
