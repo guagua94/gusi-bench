@@ -2049,6 +2049,76 @@ select,input{border-radius:var(--r-m)}
   .btn.g:hover{border-color:var(--brand);color:var(--brand)}
 }
 </style>
+<style>
+/* ============ 第三轮 · 电脑端：入库页三栏 + 账本摘要带 ============ */
+
+/* ---------- 账本 / 分组页：摘要带（上行数件、下行数钱） ---------- */
+.statwrap{display:block;padding:0;margin:0 0 14px;background:#fff;border:1px solid rgba(34,56,77,.08);
+  border-radius:20px;overflow:hidden;box-shadow:0 18px 36px -32px rgba(34,56,77,.6)}
+.statwrap.zero{padding:13px 18px}
+.statwrap>.stat{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.statwrap>.stat+.stat{border-top:1px solid var(--line2);background:#F8FBFF}
+.statwrap>.stat>div{border:0;border-left:1px solid var(--line2);border-radius:0;padding:10px 12px 11px;background:transparent}
+.statwrap>.stat>div:first-child{border-left:0}
+.statwrap .stat .mini{margin:0 0 2px;line-height:1.5}
+.statwrap .stat .num,.statwrap .stat .num.sm{font-family:var(--f-num);font-weight:700;font-size:19px;
+  line-height:1.25;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+@media (max-width:899px){
+  .statwrap>.stat>div{padding:9px 8px 10px}
+  .statwrap .stat .num,.statwrap .stat .num.sm{font-size:15px;letter-spacing:-.02em}
+}
+@media (max-width:400px){
+  .statwrap .stat .num,.statwrap .stat .num.sm{font-size:14px}
+}
+
+/* ---------- 电脑端（≥1100） ---------- */
+@media (min-width:1024px){
+  /* 账本页吃满整栏，跟顶栏、导航左右对齐 */
+  #p-ledger{max-width:none}
+
+  /* 摘要带：一张卡里两行，上行货、下行钱；件数做浅蓝主格 */
+  .statwrap{padding:10px;border-radius:22px}
+  .statwrap>.stat:first-child{grid-template-columns:auto}
+  .statwrap>.stat+.stat{margin-top:8px;border-top:0;border-radius:14px}
+  .statwrap>.stat>div{padding:6px 12px 7px 18px}
+  .statwrap>.stat:first-child>div{display:flex;flex-direction:column;justify-content:center}
+  .statwrap>.stat+.stat>div{padding:9px 18px 10px}
+  .statwrap .stat .mini{font-size:12px;letter-spacing:.03em;margin-bottom:3px}
+  .statwrap .stat .num,.statwrap .stat .num.sm{font-size:21px;line-height:1.2}
+  .statwrap>.stat:first-child>div:first-child{display:flex;flex-direction:column;justify-content:center;
+    min-width:140px;padding:9px 22px 11px;margin-right:8px;background:var(--brand-soft);border-radius:15px}
+  .statwrap>.stat:first-child>div:first-child .mini{color:var(--brand);font-weight:600;margin-bottom:1px}
+  .statwrap>.stat:first-child>div:first-child .num{font-size:32px;line-height:1.08;letter-spacing:-.02em;color:var(--text)}
+
+  /* 入库页：货品信息 / 品相与价格 / 结果 三栏并排，一屏填完 */
+  #p-calc.on{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 340px;gap:0 20px;align-items:start}
+  #p-calc>.card:nth-child(1){grid-column:1;grid-row:1;position:static;padding:20px 22px}
+  #p-calc>.card:nth-child(2){grid-column:2;grid-row:1;padding:20px 22px}
+  #p-calc>.resbar{grid-column:3;grid-row:1/span 2;position:sticky;top:78px}
+  #p-calc>.card.hintcard{grid-column:1/3;grid-row:2}
+  #p-calc>.fillhelp{grid-column:1/-1;grid-row:3}
+  #p-calc>.card:nth-child(1)::before,#p-calc>.card:nth-child(2)::before{display:block;margin:0 0 14px;
+    padding-left:9px;border-left:3px solid var(--brand);font-size:13px;font-weight:700;letter-spacing:.08em;
+    line-height:1.25;color:var(--text)}
+  #p-calc>.card:nth-child(1)::before{content:"货品信息"}
+  #p-calc>.card:nth-child(2)::before{content:"品相与价格"}
+  /* 模式条并成一行：左边切模式，右边一句提示 */
+  .pricing-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px}
+  .pricing-bar .seg{flex:0 1 300px;width:300px;max-width:100%;margin:0}
+  .pb-tip{margin:0}
+  .calc-hint{margin:0}
+}
+@media (min-width:1024px) and (max-width:1119px){
+  #p-calc>.card{padding:18px 16px}
+  #p-calc .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #p-calc .row.f{flex-direction:column}
+}
+@media (hover:hover) and (min-width:1024px){
+  .statwrap>.stat>div[data-f]{cursor:pointer;transition:background .15s}
+  .statwrap>.stat+.stat>div[data-f]:hover{background:#EFF7FE}
+  .statwrap>.stat:first-child>div[data-f]:hover{background:#F2F8FE}
+}
+</style>
 </head>
 <body data-page-node-id="seuM9E6P6t18pRhm5NORAe">
 <div class="upd" id="updBar" hidden>
