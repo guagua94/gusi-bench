@@ -18,7 +18,7 @@
   --bg:#F2F9FF;--card:#FFFFFF;--ink:#22384D;--ink2:#567189;--ink3:#8AA3BA;
   --line:#DCEAF6;--line2:#EAF3FB;
   --brand:#1C74B3;--brand-dark:#155E93;--brand-soft:#E4F1FC;
-  --sky:#7CC8FF;--gold:#FFE08A;--berry:#B33A5B;--mint:#A8DDD0;
+  --sky:#7CC8FF;--gold:#FFE08A;--berry:#B33A5B;--mint:#A8DDD0;--ok:#2F7D68;--ok-soft:#E4F3EE;
   --title:"Smiley Sans","PingFang SC","Microsoft YaHei",sans-serif;
   --body:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
   --num:"Space Grotesk","Noto Sans SC",sans-serif;
@@ -54,6 +54,22 @@ body{
 .facts div{display:flex;gap:8px}
 .facts span{flex:none;font-size:11px;font-weight:500;letter-spacing:.08em;color:var(--ink3);padding-top:2px}
 .facts p{margin:0}
+/* 联系行：微信 / 闲鱼 胶囊按钮，点一下直接复制 */
+.facts .crow{display:flex;gap:8px;align-items:flex-start}
+.facts .crow>span{flex:none;font-size:11px;font-weight:500;letter-spacing:.08em;color:var(--ink3);padding-top:6px}
+.facts .cps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
+.facts .cp-pill{flex:none;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:999px;
+  border:1px solid rgba(28,116,179,.16);background:var(--brand-soft);color:var(--brand);
+  font-family:var(--body);font-size:12.5px;font-weight:600;line-height:1;letter-spacing:.01em;
+  white-space:nowrap;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.facts .cp-pill .k{font-weight:500;opacity:.8;margin-right:3px}
+.facts .cp-pill .nm,.facts .cp-pill .dn{font-style:normal}
+.facts .cp-pill .dn{display:none;align-items:center;gap:4px}
+.facts .cp-pill svg{width:12px;height:12px;flex:none;opacity:.75}
+.facts .cp-pill.done{background:#2F7D68;border-color:#2F7D68;color:#fff}
+.facts .cp-pill.done .nm{display:none}
+.facts .cp-pill.done .dn{display:inline-flex}
+.facts .cp-pill.done svg{opacity:1}
 @media(min-width:768px){
   .hd{padding:28px 0 16px}
   .hd h1{font-size:32px;gap:12px}
@@ -180,34 +196,46 @@ body{
   border-radius:999px;padding:2px 10px;transform:rotate(-3deg);font-style:normal;letter-spacing:.02em;
 }
 .bd{padding:12px 8px 0;display:flex;flex-direction:column;flex:1}
-.bd h3{
-  margin:0;font-family:var(--title);font-weight:400;font-size:17px;line-height:1.32;letter-spacing:.02em;color:var(--ink);
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.64em;
+/* 品名分两层：主名（IP）大字 + 副行（柄图 · 角色）小字；长名 balance 均分，不再掉单字 */
+.ttl{margin:0;display:flex;flex-direction:column;gap:1px}
+/* keep-all：优先在空格 / 中圆点处换行，不把「折光卡」这种词拆两半；单个词真超宽才断字 */
+.ttl .t1{font-family:var(--title);font-weight:400;font-size:16.5px;line-height:1.3;letter-spacing:.02em;color:var(--ink);text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+.ttl .t2{font-weight:500;font-size:11.5px;line-height:1.5;letter-spacing:.02em;color:var(--ink2);text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+/* 编号降为独立一行灰色小字，不再和成色、品类混在一起 */
+.tcode{margin:5px 0 0;font-family:var(--num);font-weight:500;font-size:10.5px;line-height:1.3;letter-spacing:.04em;color:var(--ink3)}
+/* 标签：品类浅蓝 / 成色浅灰 / 包邮浅绿，换行自然不挤压 */
+.ttags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.tag{
+  display:inline-flex;align-items:center;height:21px;padding:0 7px;border-radius:999px;
+  font-family:var(--body);font-size:10px;font-weight:600;font-style:normal;line-height:1;letter-spacing:.02em;white-space:nowrap;
 }
-.bd .meta{margin:4px 0 0;font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
-.pr{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px}
-.pr b{font-family:var(--num);font-weight:700;font-size:24px;line-height:1.1;letter-spacing:-.02em;color:var(--berry)}
-.pr em{font-style:normal;font-size:12px;color:var(--ink2)}
-/* 列表动作：图下一行文字，不铺实心蓝；已选后原地变浅蓝胶囊。实心蓝只留给详情与已选面板 */
-.act-t{
-  margin:4px -8px 0;width:calc(100% + 16px);height:44px;flex:none;
-  display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 8px;
-  border:0;border-radius:12px;background:transparent;
-  color:var(--brand);font-family:var(--body);font-size:14px;font-weight:600;letter-spacing:.02em;
-  cursor:pointer;transition:background .15s;
+.tag.cat{background:var(--brand-soft);color:var(--brand)}
+.tag.grade{background:#EEF5FB;color:var(--ink2)}
+.tag.ship{background:var(--ok-soft);color:var(--ok)}
+.dot{display:inline-block;flex:none;width:5px;height:5px;border-radius:50%;background:var(--ok)}
+.tpr{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-top:auto;padding-top:8px}
+.tpr b{font-family:var(--num);font-weight:700;font-size:23px;line-height:1.1;letter-spacing:-.02em;color:var(--berry)}
+.tpr b small{font-family:var(--body);font-weight:600;font-size:11.5px;letter-spacing:0;margin-left:2px}
+.tstock{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;line-height:1.4;color:var(--ok);white-space:nowrap}
+.tstock.qty{color:var(--ink2)}
+.tstock.qty .dot{background:var(--ink3)}
+/* 主操作：整块浅蓝按钮「＋ 入选货单」；已入单后变实心蓝，补货仍从这一块点 */
+.act-b{
+  margin-top:8px;width:100%;height:38px;flex:none;
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  border:0;border-radius:12px;background:var(--brand-soft);
+  color:var(--brand);font-family:var(--body);font-size:12.5px;font-weight:700;letter-spacing:.02em;
+  cursor:pointer;transition:background .15s,color .15s;
 }
-.act-t .r{display:inline-flex;align-items:center;gap:4px}
-.act-t .ar{font-family:var(--num);font-weight:700;font-size:14px}
-.act-t .cnt{
-  display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;
-  background:var(--brand-soft);font-family:var(--num);font-size:12px;letter-spacing:.02em;
-}
-.act-t.on{font-weight:700}
-.act-t.on .r{background:var(--brand-soft);border-radius:999px;padding:5px 12px 5px 10px}
-.act-t:active{background:var(--brand-soft)}
+.act-b .plus{font-family:var(--num);font-weight:700;font-size:13px;line-height:1}
+.act-b.on{background:var(--brand);color:#fff}
+.act-b:active{background:#D6E9FB}
+.act-b.on:active{background:var(--brand-dark)}
 @media(min-width:768px){
   .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-  .bd h3{font-size:19px}
+  .ttl .t1{font-size:18px}
+  .ttl .t2{font-size:12px}
+  .act-b{font-size:13px}
 }
 @media(min-width:1024px){
   .wrap{padding:0 32px}
@@ -220,7 +248,8 @@ body{
 }
 @media(hover:hover){
   .card:hover{box-shadow:0 0 0 2px rgba(28,116,179,.20)}
-  .act-t:hover{background:var(--brand-soft)}
+  .act-b:not(.on):hover{background:#D6E9FB}
+  .act-b.on:hover{background:var(--brand-dark)}
   .chip:hover{border-color:var(--brand);color:var(--brand)}
   .chip[aria-pressed="true"]:hover{color:#fff}
   .tbtn:hover{border-color:var(--brand);color:var(--brand)}
@@ -229,6 +258,7 @@ body{
   .gadd:hover{background:var(--brand-soft)}
   .co button:hover{border-color:var(--brand)}
   .pg:hover:not([disabled]){border-color:var(--brand);color:var(--brand)}
+  .facts .cp-pill:not(.done):hover{background:#D6E9FB}
 }
 
 /* 骨架屏：静态淡蓝块，只轻微呼吸，不做流光 */
@@ -756,14 +786,15 @@ function groupCard(g){
   g.items.forEach(function(x){ var p = Number(x.price || 0); if(p > 0) ps.push(p); });
   var lo = ps.length ? Math.min.apply(null, ps) : 0;
   var hi = ps.length ? Math.max.apply(null, ps) : 0;
-  var priceTxt = !ps.length ? "—" : (lo === hi ? money(lo) : money(lo) + " 起");
+  var priceTxt = !ps.length ? "—" : (lo === hi ? money(lo) : money(lo) + '<small>起</small>');
   return '<article class="card gcard" data-g="' + esc(g.key) + '">' +
     '<div class="ph">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" data-fb="1">' : '') +
     '<span class="noimg"><b>' + esc(first.code || "") + '</b>暂无图 · 可约实拍</span>' +
     '<i class="gcnt">共 ' + g.items.length + ' 件</i></div>' +
-    '<div class="bd"><h3>' + esc(g.title) + '</h3><p class="meta">' + esc(first.cat || "同款合集") + '</p>' +
-    '<div class="pr"><b>' + priceTxt + '</b><em>' + g.items.length + ' 件可选</em></div>' +
-    '<button class="act-t" data-g="' + esc(g.key) + '"><span>看这 ' + g.items.length + ' 件</span><span class="r"><span class="ar">→</span></span></button>' +
+    '<div class="bd">' + titleHtml(first) +
+    tagsHtml(first) +
+    '<div class="tpr"><b>' + priceTxt + '</b><span class="tstock"><i class="dot"></i>' + g.items.length + ' 件可选</span></div>' +
+    '<button class="act-b" type="button" data-g="' + esc(g.key) + '"><span class="lb">看这 ' + g.items.length + ' 件</span><span class="plus">→</span></button>' +
     '</div></article>';
 }
 function openGroup(g){
@@ -780,22 +811,57 @@ function openGroup(g){
 }
 
 /* ---------- 列表 ---------- */
+/* 品名拆两层：主名（IP）+ 副行（柄图 · 角色）。title 数据不动；没有结构化字段时才按第一个「·」拆 */
+function titleParts(r){
+  var t = String((r && r.title) || "").trim();
+  var segs = t ? t.split("·").map(function(x){ return x.trim(); }).filter(Boolean) : [];
+  var main = String((r && r.ip) || "").trim() || segs[0] || String((r && r.code) || "").trim() || "未命名";
+  var sub = [(r && r.motif), (r && r.chara)].map(function(x){ return String(x || "").trim(); }).filter(Boolean).join(" · ");
+  if(!sub && segs.length > 1) sub = segs.slice(1).join(" · ");
+  return { main: main, sub: sub };
+}
+/* 成色标签：已有「中古 A」这类原文就照用；只有「A / S」时补成「中古 A」；全新归为「全新未拆」 */
+function gradeLabel(g){
+  g = String(g || "").trim();
+  if(!g) return "";
+  if(/全新/.test(g)) return "全新未拆";
+  if(/中古/.test(g)) return g;
+  return "中古 " + g;
+}
+function tagsHtml(r){
+  var out = [];
+  if(r.cat) out.push('<i class="tag cat">' + esc(r.cat) + '</i>');
+  var gl = gradeLabel(r.grade);
+  if(gl) out.push('<i class="tag grade">' + esc(gl) + '</i>');
+  if(r.free_ship) out.push('<i class="tag ship">包邮</i>');
+  return out.length ? '<div class="ttags">' + out.join("") + '</div>' : '';
+}
+function titleHtml(r){
+  var tp = titleParts(r);
+  return '<h3 class="ttl"><span class="t1">' + esc(tp.main) + '</span>' +
+    (tp.sub ? '<span class="t2">' + esc(tp.sub) + '</span>' : '') + '</h3>';
+}
 function cardHtml(r){
-  var t = r.title || r.code || "未命名";
   var img = imgUrl(r);
-  var meta = [r.code, r.grade, r.cat].filter(Boolean).map(esc).join(" · ");
-  var tail = Number(r.qty) > 1 ? "剩 " + r.qty + " 件" : "现货";
+  var code = String(r.code || "").trim();
+  var qty = Math.max(1, Number(r.qty) || 1);
+  var stock = qty > 1
+    ? '<span class="tstock qty"><i class="dot"></i>剩 ' + qty + ' 件</span>'
+    : '<span class="tstock"><i class="dot"></i>现货</span>';
   var n = CART[r.item_key] || 0;
-  var actTxt = n
-    ? '<span class="cnt">已入单 ' + n + '</span><span class="r"><span>再加</span><span class="ar">＋</span></span>'
-    : '<span>入选货单</span><span class="r"><span class="ar">→</span></span>';
+  var act = n
+    ? '<button class="act-b on" type="button" data-add="' + esc(r.item_key) + '" aria-label="选货单已有 ' + n + ' 件，再加一件">' +
+      '<span class="lb">已入单 ' + n + ' · 再加</span><span class="plus">＋</span></button>'
+    : '<button class="act-b" type="button" data-add="' + esc(r.item_key) + '" aria-label="入选货单">' +
+      '<span class="plus">＋</span><span class="lb">入选货单</span></button>';
   return '<article class="card" data-k="' + esc(r.item_key) + '">' +
     '<div class="ph">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" data-fb="1">' : '') +
-    '<span class="noimg"><b>' + esc(r.code || "") + '</b>暂无图 · 可约实拍</span></div>' +
-    '<div class="bd"><h3>' + esc(t) + '</h3><p class="meta">' + meta + '</p>' +
-    '<div class="pr"><b>' + money(r.price) + '</b><em>' + esc(tail) + '</em></div>' +
-    '<button class="act-t' + (n ? ' on' : '') + '" data-add="' + esc(r.item_key) + '" aria-label="' +
-    (n ? '选货单已有 ' + n + ' 件，再加一件' : '入选货单') + '">' + actTxt + '</button>' +
+    '<span class="noimg"><b>' + esc(code) + '</b>暂无图 · 可约实拍</span></div>' +
+    '<div class="bd">' + titleHtml(r) +
+    (code ? '<p class="tcode">' + esc(code) + '</p>' : '') +
+    tagsHtml(r) +
+    '<div class="tpr"><b>' + money(r.price) + '</b>' + stock + '</div>' +
+    act +
     '</div></article>';
 }
 function render(){
@@ -1090,6 +1156,15 @@ document.addEventListener("click", function(e){
   var t = e.target;
   closeSort();
 
+  var cp = t.closest ? t.closest("button.cp-pill[data-cp]") : null;
+  if(cp){
+    copyText(cp.getAttribute("data-cp"), cp.getAttribute("data-tip") || "已复制");
+    cp.classList.add("done");
+    clearTimeout(cp.__t);
+    cp.__t = setTimeout(function(){ cp.classList.remove("done"); }, 1600);
+    return;
+  }
+
   var add = t.closest("[data-add]");
   if(add){ addToCart(add.getAttribute("data-add")); return; }
 
@@ -1163,15 +1238,26 @@ $("nm").textContent = CFG.name;
   var rows = [];
   if(lines[0]){
     var a = lines[0].split(/[；;]/).map(function(x){ return x.trim(); }).filter(Boolean);
-    if(a.length) rows.push(["联系", a.join("　")]);
+    // 「微信 账号」拆成标签 + 账号，渲染成可点的复制胶囊；有一项拆不开就整行退回原文
+    var pills = a.map(function(x){
+      var m = x.match(/^(\S+)\s+(\S+)$/);
+      if(!m) return "";
+      var what = m[1] === "微信" ? "微信号" : (m[1] === "闲鱼" ? "闲鱼号" : m[1]);
+      return '<button class="cp-pill" type="button" data-cp="' + esc(m[2]) + '" data-tip="' + esc(what + "已复制") +
+        '" aria-label="复制' + esc(what) + ' ' + esc(m[2]) + '">' +
+        '<i class="nm"><b class="k">' + esc(m[1]) + '</b>' + esc(m[2]) + '</i>' +
+        '<i class="dn">已复制 ✓</i>' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg></button>';
+    });
+    if(a.length && a.length === pills.filter(Boolean).length)
+      rows.push('<div class="crow"><span>联系</span><div class="cps">' + pills.join("") + '</div></div>');
+    else if(a.length) rows.push('<div><span>联系</span><p>' + esc(a.join("　")) + '</p></div>');
   }
   if(lines[1]){
     var b = lines[1].split(/[｜|]/).map(function(x){ return x.trim(); }).filter(Boolean);
-    if(b.length) rows.push(["交易", b.join("　")]);
+    if(b.length) rows.push('<div><span>交易</span><p>' + esc(b.join("　")) + '</p></div>');
   }
-  $("sb").innerHTML = rows.map(function(r){
-    return '<div><span>' + esc(r[0]) + '</span><p>' + esc(r[1]) + '</p></div>';
-  }).join("");
+  $("sb").innerHTML = rows.join("");
 })();
 document.title = CFG.name;
 if(CFG.notice || CFG.contact){
