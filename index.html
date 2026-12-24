@@ -7193,8 +7193,9 @@ function pickCat(it){
     }])
   });
 }
-/* 新增品类：先起名，再选参照品类；已有同名直接返回那一个 */
-function askNewCat(title, sub, done){
+/* 新增品类：先起名，再选参照品类；已有同名直接返回那一个
+   back（可选）：取消时退回去的那一层，比如批量编辑面板 */
+function askNewCat(title, sub, done, back){
   uiAsk({
     title: title, sub: sub,
     placeholder: "如 流沙、钥匙扣、贴纸", okText: "下一步",
@@ -7214,6 +7215,7 @@ function askNewCat(title, sub, done){
           }};
         })
       });
+      if(typeof back === "function") SHEET_UP = back;
     }
   });
 }
@@ -8506,6 +8508,43 @@ function batchOpenEditor(){
   function eachRow(fn){
     Array.prototype.forEach.call(panel.querySelectorAll(".be-it"), fn);
   }
+  // 「＋ 新品类…」会把弹层换成起名/选参照，原面板被顶掉：
+  // 先把已经改到一半的内容拍个快照，建完品类重开面板再原样填回去
+  function snapshotEdits(){
+    var sn = {u:{}, rep:{}, rows:{}, scroll: panel.scrollTop || 0};
+    Array.prototype.forEach.call(panel.querySelectorAll("[data-u]"), function(el){ sn.u[el.dataset.u] = el.value; });
+    Array.prototype.forEach.call(panel.querySelectorAll("[data-r]"), function(el){ sn.rep[el.dataset.r] = el.value; });
+    Array.prototype.forEach.call(panel.querySelectorAll(".be-it"), function(rowEl){
+      var o = {};
+      Array.prototype.forEach.call(rowEl.querySelectorAll("[data-f]"), function(el){ o[el.dataset.f] = el.value; });
+      sn.rows[rowEl.dataset.id] = o;
+    });
+    return sn;
+  }
+  function restoreEdits(sn, newCatId){
+    if(!sn) return;
+    var np = sh.querySelector(".p-bed"); if(!np) return;
+    Array.prototype.forEach.call(np.querySelectorAll("[data-u]"), function(el){
+      var k = el.dataset.u, v = sn.u[k] || "";
+      if(k === "cat" && newCatId) v = newCatId;
+      el.value = v;
+      if(el.tagName === "SELECT") el.dataset.prev = v;
+    });
+    Array.prototype.forEach.call(np.querySelectorAll("[data-r]"), function(el){
+      var k = el.dataset.r; if(sn.rep[k] !== undefined) el.value = sn.rep[k];
+    });
+    Array.prototype.forEach.call(np.querySelectorAll(".be-it"), function(rowEl){
+      var o = sn.rows[rowEl.dataset.id] || {};
+      Array.prototype.forEach.call(rowEl.querySelectorAll("[data-f]"), function(el){
+        var k = el.dataset.f;
+        if(o[k] !== undefined) el.value = o[k];
+        if(k === "cat" && newCatId) el.value = newCatId;
+      });
+      var gs = rowEl.querySelector('[data-f="grade"]'), ts = rowEl.querySelector('[data-f="type"]');
+      if(gs && ts) gs.disabled = (ts.value === "mint");
+    });
+    np.scrollTop = sn.scroll || 0;
+  }
   function resetRowField(row, key){
     if(key === "grade" || key === "type"){
       var ts = row.querySelector('[data-f="type"]'), gs = row.querySelector('[data-f="grade"]');
@@ -8568,18 +8607,19 @@ function batchOpenEditor(){
       var k = t.dataset.u, v = t.value;
       if(k === "cat" && v === "__new"){
         t.value = t.dataset.prev || "";        // 先退回上一次的值，等新品类建好再选上
+        var sn = snapshotEdits();
+        var back = function(){ batchOpenEditor(); restoreEdits(sn, ""); };
+        SHEET_UP = back;                        // 起名这层点取消，退回批量编辑
         askNewCat("新品类", "加完直接套到这 " + list.length + " 件上", function(c){
-          Array.prototype.forEach.call(panel.querySelectorAll('select[data-u="cat"], select[data-f="cat"]'), function(sel){
-            var has = Array.prototype.some.call(sel.options, function(o){ return o.value === c.id; });
-            if(!has){
-              var opt = document.createElement("option");
-              opt.value = c.id; opt.textContent = c.name;
-              sel.insertBefore(opt, sel.querySelector('option[value="__new"]'));
-            }
-          });
-          t.value = c.id; t.dataset.prev = c.id;
-          eachRow(function(row){ setRowField(row, "cat", c.id); });
-        });
+          batchOpenEditor();
+          restoreEdits(sn, c.id);
+        }, back);
+        // 名字没通过校验时弹层会被直接关掉：接住这一步，照样退回批量编辑
+        var ok0 = SHEET_OK;
+        SHEET_OK = function(msg){
+          if(ok0) ok0(msg);
+          if(!$("sheet").classList.contains("on")){ batchOpenEditor(); restoreEdits(sn, ""); }
+        };
         return;
       }
       t.dataset.prev = v;
