@@ -589,18 +589,36 @@ function load(){
 
   loadRows(SEL, true);
 }
-function shopUrl(sel){
+function shopUrl(sel, off){
   return String(CFG.url).replace(/\/+$/, "") + "/rest/v1/guci_shop?select=" + sel +
-         "&state=eq.listed&order=sort.asc,updated_at.desc&limit=500";
+         "&state=eq.listed&order=sort.asc,updated_at.desc,item_key.asc&limit=" + PAGE_SIZE + "&offset=" + (off || 0);
 }
+var PAGE_SIZE = 1000; /* 单次拉取上限：Supabase/PostgREST 默认最多回 1000 行，超过要 offset 续拉 */
 function loadRows(sel, canRetry){
-  fetch(shopUrl(sel), { headers: { apikey: CFG.key, Authorization: "Bearer " + CFG.key } })
-    .then(function(r){
-      if(!r.ok) return r.text().then(function(t){ throw new Error(t.slice(0, 200)); });
-      return r.json();
-    })
+  function grab(off, acc){
+    return fetch(shopUrl(sel, off), { headers: { apikey: CFG.key, Authorization: "Bearer " + CFG.key } })
+      .then(function(r){
+        if(!r.ok) return r.text().then(function(t){ throw new Error(t.slice(0, 200)); });
+        return r.json();
+      })
+      .then(function(rows){
+        rows = Array.isArray(rows) ? rows : [];
+        acc = acc.concat(rows);
+        if(rows.length >= PAGE_SIZE) return grab(off + PAGE_SIZE, acc);   /* 这一页满了，还有下一页 */
+        return acc;
+      });
+  }
+  grab(0, [])
     .then(function(rows){
-      ALL = Array.isArray(rows) ? rows : [];
+      /* 翻页期间有改动时同一件可能被挤到两页里：按 item_key 再去一次重 */
+      var seen = {}, uniq = [];
+      rows.forEach(function(r){
+        var k = String((r && r.item_key) || "");
+        if(k && seen[k]) return;
+        if(k) seen[k] = 1;
+        uniq.push(r);
+      });
+      ALL = uniq;
       if(pruneCart()) toast("有件已下架，已移出选货单");
       buildFlt();
       render();

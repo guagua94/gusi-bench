@@ -2513,6 +2513,7 @@ select,input{border-radius:var(--r-m)}
       <button class="fb" id="pasteBtn" type="button" data-page-node-id="q7GhRJ6f14IfXMkOBjX9jB">粘贴入库</button>
       <button class="fb" id="batchEditBtn" type="button">批量编辑</button>
       <button class="fb" id="batchShop" type="button">批量上架</button>
+      <button class="fb" id="batchUnshop" type="button">批量下架</button>
       <button class="fb" id="catBatch" type="button">改品类</button>
       <button class="fb" id="markLab" type="button">全标已贴</button>
       <button class="fb" id="shopSyncBtn" type="button">同步陈列</button>
@@ -8247,7 +8248,18 @@ function shopPushRest(list, except){
    登录后按 item_key 认、code 唯一时兜底，把云端 state 校回本地。 */
 function shopPullState(){
   if(!CL.on || !CL.client || !CL.client.database) return;
-  CL.client.database.from("guci_shop").select("item_key,code,state").limit(1000).then(function(r){
+  var db = CL.client.database, PAGE = 1000;
+  /* 陈列表已经超过 1000 行：一页页拉全，不然第 1000 件之后的件校不回「已上架」 */
+  function grab(from, acc){
+    return db.from("guci_shop").select("item_key,code,state").order("item_key", {ascending:true}).range(from, from + PAGE - 1).then(function(r){
+      if(r && r.error) return {error: r.error};
+      var rows = (r && r.data) || [];
+      acc = acc.concat(rows);
+      if(rows.length >= PAGE) return grab(from + PAGE, acc);
+      return {data: acc};
+    });
+  }
+  grab(0, []).then(function(r){
     if(r && r.error) return;
     var data = (r && r.data) || [];
     if(!Array.isArray(data) || !data.length) return;
@@ -8426,6 +8438,99 @@ function renderBatchSheet(cand, picked){
     var mk = t.closest ? t.closest(".mask") : null;
     if(mk) closeSheet();
   };
+}
+/* ---------- 批量下架（从陈列撤下） ---------- */
+function openShopUnbatch(){
+  if(!CL.on || !CL.client || !CL.client.database){ toast("登录后才能下架陈列"); return; }
+  var cand = S.items.filter(function(it){
+    return !!it.shopOn && String(it.status || "") !== "已售出";
+  });
+  cand.sort(function(a, b){ return codeCmp(a.code, b.code); });
+  var picked = {};
+  renderUnbatchSheet(cand, picked);
+}
+function renderUnbatchSheet(cand, picked){
+  var rows = !cand.length ? '<div class="sh-s" style="padding:12px 2px">现在没有已上架到店铺的件。</div>' : cand.map(function(it){
+    return '<button class="bs-row' + (picked[it.id] ? " on" : "") + '" data-ub="' + it.id + '">' +
+      '<span class="bs-ck">✓</span>' +
+      '<span style="flex:1;min-width:0;text-align:left">' +
+        '<span style="display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+          esc(it.code || "") + " · " + esc(shopTitleOf(it)) + '</span>' +
+        '<span style="display:block;font-size:12px;opacity:.7">售价 ' + money0(it.price || 0) + '</span>' +
+      '</span></button>';
+  }).join("");
+  var sh = $("sheet");
+  SHEET_ITEM = null; SHEET_PICK = null; SHEET_OK = null;
+  sh.innerHTML = '<div class="mask"></div><div class="panel">' +
+    '<div class="sh-t">批量下架（从陈列撤下）</div>' +
+    '<div class="sh-s">勾选要从陈列撤下的件，共 ' + cand.length + ' 件在架上</div>' +
+    '<div style="display:flex;gap:8px;margin:2px 0 10px">' +
+      '<button class="sh-b plain" id="ubAll" style="flex:1">全选</button>' +
+      '<button class="sh-b plain" id="ubNone" style="flex:1">全不选</button>' +
+    '</div>' +
+    '<div style="max-height:44vh;overflow:auto;padding-right:2px">' + rows + '</div>' +
+    '<div class="sh-row">' +
+      '<button class="sh-b plain" data-cancel="1">取消</button>' +
+      '<button class="sh-b primary" id="ubGo">下架选中</button>' +
+    '</div>' +
+  '</div>';
+  sh.classList.add("on");
+  function upd(){
+    var n = 0;
+    cand.forEach(function(it){ if(picked[it.id]) n++; });
+    var go = $("ubGo");
+    if(go) go.textContent = n ? "下架选中 " + n + " 件" : "下架选中";
+  }
+  upd();
+  sh.onclick = function(e){
+    var t = e.target;
+    var row = t.closest ? t.closest("[data-ub]") : null;
+    if(row){
+      var id = row.getAttribute("data-ub");
+      if(picked[id]) delete picked[id]; else picked[id] = true;
+      row.classList.toggle("on", !!picked[id]);
+      upd();
+      return;
+    }
+    if(t.id === "ubAll" || t.id === "ubNone"){
+      var on = t.id === "ubAll";
+      cand.forEach(function(it){ if(on) picked[it.id] = true; else delete picked[it.id]; });
+      var all = sh.querySelectorAll("[data-ub]");
+      for(var i2 = 0; i2 < all.length; i2++) all[i2].classList.toggle("on", !!picked[all[i2].getAttribute("data-ub")]);
+      upd();
+      return;
+    }
+    if(t.id === "ubGo"){
+      var list = cand.filter(function(it){ return picked[it.id]; });
+      if(!list.length){ toast("至少选一件"); return; }
+      closeSheet();
+      shopBatchOff(list);
+      return;
+    }
+    if(t.closest && t.closest("[data-cancel]")) closeSheet();
+    var mk = t.closest ? t.closest(".mask") : null;
+    if(mk) closeSheet();
+  };
+}
+function shopBatchOff(list){
+  var db = CL.client.database, total = list.length, done = 0, fail = 0, queue = list.slice();
+  toast("开始下架 " + total + " 件…");
+  function step(){
+    if(!queue.length){
+      toast("下架完成 " + done + " 件" + (fail ? "，失败 " + fail + " 件" : ""));
+      save(); render();
+      return;
+    }
+    var it = queue.shift();
+    db.from("guci_shop").upsert(shopRowOf(it, "hidden")).then(function(r){
+      if(r && r.error) fail++;
+      else { it.shopOn = false; done++; }
+      save();
+      toast("正在下架 " + (done + fail) + " / " + total);
+      step();
+    });
+  }
+  step();
 }
 /* 当前列表（和台账列表同一口径：搜索 + 来源分段 + 分组视图 + 筛选维） */
 var ONLY_UNLAB = false;      // 只看还没贴标签的件（贴标时一件件过）
@@ -8982,6 +9087,7 @@ function shopBatchSet(list){
 document.addEventListener("click", function(e){
   if(!e.target) return;
   if(e.target.id === "batchShop"){ openShopBatch(); return; }
+  if(e.target.id === "batchUnshop"){ openShopUnbatch(); return; }
   if(e.target.id === "catBatch"){ openCatBatch(); return; }
   if(e.target.id === "batchEditBtn"){ if(BATCH.on) batchExit(); else batchStart(); return; }
   if(e.target.id === "shopSyncBtn"){ shopSyncCodes(currentList()); return; }
