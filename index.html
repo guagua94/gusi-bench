@@ -2177,6 +2177,33 @@ select,input{border-radius:var(--r-m)}
   .statwrap>.stat+.stat>div[data-f]:hover{background:#EFF7FE}
   .statwrap>.stat:first-child>div[data-f]:hover{background:#F2F8FE}
 }
+
+/* ============ 台账折叠：完全一样的件并成一张叠卡，点开看明细 ============ */
+/* 折叠卡：外框沿用普通件卡，底下多两层错位描边，一眼看出是一叠 */
+#p-ledger .it.fld{position:relative;margin-bottom:21px;cursor:pointer;
+  box-shadow:0 4px 0 -1px #fff,0 4px 0 0 #C6DCEE,0 8px 0 -1px #fff,0 8px 0 0 #C6DCEE}
+#p-ledger .it.fld:active{transform:translateY(1px)}
+.fld-n{font-style:normal;display:inline-flex;align-items:center;justify-content:center;height:19px;
+  margin-left:6px;padding:0 7px;border-radius:999px;background:var(--brand-soft);color:var(--brand);
+  font-family:var(--f-num);font-weight:700;font-size:11.5px;letter-spacing:0;line-height:1;vertical-align:1px}
+.fld-t{color:var(--brand);font-weight:600;white-space:nowrap}
+/* 摊开后：一条组头条 + 原来的每一件 + 一条收起 */
+.fldgrp{margin:0 0 2px}
+.fldbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px;
+  margin:0 0 6px;padding:4px 9px;border-radius:10px;background:var(--brand-soft);
+  font-size:12px;color:var(--sub);cursor:pointer;letter-spacing:.02em}
+.fldbar b{color:var(--brand);font-family:var(--f-num);font-weight:700;font-size:13px;margin:0 1px}
+.fld-bar-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fldbar-x{color:var(--brand);font-weight:600;white-space:nowrap;flex:none}
+.fld-end{display:block;width:100%;margin:-2px 0 11px;padding:7px 0;border:0;border-radius:10px;
+  background:none;font-family:inherit;font-size:11.5px;font-weight:600;color:var(--brand);
+  text-align:center;cursor:pointer;letter-spacing:.02em}
+.fldbar:focus-visible,.fld-end:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media (hover:hover){
+  #p-ledger .it.fld:hover{border-color:#BFDDF3;background:#fff}
+  .fldbar:hover{background:#D8ECFC}
+  .fld-end:hover{background:var(--brand-soft)}
+}
 </style>
 </head>
 <body data-page-node-id="seuM9E6P6t18pRhm5NORAe">
@@ -3744,6 +3771,10 @@ function paintRadar(){
 /* 台账分页：一页 20 条。LPAGE_SIG 记上一次的筛选/搜索/排序组合，
    组合一变就回第一页；只是件数变了（新增、删除）就把页码夹回范围，不硬跳回第一页 */
 var LPAGE = 1, LPAGE_N = 20, LPAGE_SIG = "";
+/* 台账折叠：摊开的同款组记在这里（键 = foldKeyOf）。组不在当前列表里了就顺手清掉；
+   翻页、改某件标签、换筛选后还在一的组不会自己合上 */
+var FOLD_OPEN = {};
+var FOLD_DOM = [], FOLD_IDX = {};   // 本次渲染里 data-fi 序号 → 组键（属性里不放长键）
 
 /* 台账临时只看同款 / 相似件。
    雷达上的入口已经换成「添加 1 件」，这里目前没有按钮进来，视图本身留着（测试直接调）。 */
@@ -4258,6 +4289,8 @@ function pushRecords(code, x, charas, cust){
   clearSearch();
   KIND_VIEW = null;              // 正在看同款的话也退出来，不然新记的这件看不见
   LPAGE = 1;                     // 新件按时间倒序在最前面，分页也得回到第一页才看得到
+  // 新记的件和已有的一模一样时会被并进折叠组：先把这一组摊开，刚记的编号一眼能看见
+  S.items.slice(-charas.length).forEach(function(x){ FOLD_OPEN[foldKeyOf(x)] = 1; });
   render();
   // 记完：整张表回到初始，只留一个新编号；点过小开关的那几项再写回去
   var kept = keepSnap();
@@ -4515,6 +4548,7 @@ function addSame(it, n){
   }
   save();
   clearSearch();                 // 新记的件别被当前搜索挡住
+  made.forEach(function(x){ FOLD_OPEN[foldKeyOf(x)] = 1; });   // 同款并进折叠组时摊开，刚记的编号能看见
   render();
   var moneyTxt = " · 每件成本 " + money(it.cost || 0);
   if(n === 1) toast(codes[0] + " 已入库 · 同款" + moneyTxt);
@@ -9723,6 +9757,156 @@ function paintSrcSeg(){
       esc(o[1]) + '<b>' + o[2] + '</b></button>';
   }).join("");
 }
+/* ---------- 台账折叠：行上看得见的东西完全一样的件并成一张叠卡 ---------- */
+// 行上任何一处不同（来源/状态/上架/贴标/待办/在拍/角色关系/成色/备注/成本/售价/建议价/净利/套组内含）都不并
+function foldKeyOf(i){
+  var con = isConsign(i), sold = String(i.status || "") === "已售出";
+  return [srcOf(i), String(i.status || "在库"), keepOf(i) ? 1 : 0, i.xy ? 1 : 0,
+    isPending(i) ? 1 : 0, isUnsettled(i) ? 1 : 0, (con && sold && i.settled) ? 1 : 0,
+    lotOfItem(i.id) ? 1 : 0, i.lab ? 1 : 0,
+    String(i.ip || ""), String(i.chara || ""), String(i.charaKind || ""), String(i.motif || ""),
+    String(i.cat || ""), i.type === "mint" ? "m" : ("g" + String(i.grade || "")),
+    String(i.note || ""), r2(settleOf(i)), i.price || 0, i.suggest || 0,
+    (sold && i.price > 0) ? r2(netOf(i)) : "", String(membersWire(i) || "")
+  ].join("\u0001");
+}
+// 按排序结果归组：同键的件并到一块，块落在它第一件出现的位置；批量勾选时不并（要逐件勾）
+function foldBlocks(sorted, noFold){
+  if(noFold) return sorted.map(function(i){ return {key: i.id, items: [i]}; });
+  var map = {}, out = [];
+  sorted.forEach(function(i){
+    var k = foldKeyOf(i), b = map[k];
+    if(!b){ b = map[k] = {key: k, items: []}; out.push(b); }
+    b.items.push(i);
+  });
+  return out;
+}
+// 本次渲染里给每个折叠组一个短的 data-fi 序号（组键太长，还带控制字符，不放进属性）
+function foldFi(k){
+  if(!(k in FOLD_IDX)){ FOLD_IDX[k] = FOLD_DOM.length; FOLD_DOM.push(k); }
+  return FOLD_IDX[k];
+}
+// 折叠卡上的标签：和普通行的标签同一套样式，只是不可点（整张卡才是按钮）
+function foldPillsHtml(i){
+  var con = isConsign(i), src = srcOf(i), out = "";
+  out += selfOnlySource()
+    ? '<span class="pill gray">' + esc(SRC_NAME[src] || "") + '</span>'
+    : '<span class="pill ' + (src === "self" ? "gray" : (con ? "con" : "gray")) + '">' +
+        esc(SRC_NAME[src] || "") + '</span>';
+  out += '<span class="pill' + (i.status === "已售出" ? "" : (keepOf(i) ? " keep" : "")) + '">状态·' +
+    esc(keepOf(i) && i.status !== "已售出" ? "自留" : (i.status || "在库")) + '</span>';
+  if(keepOf(i) && i.status !== "已售出"){
+    if(i.xy) out += '<span class="pill xy">已上架</span>';
+  }else{
+    out += '<span class="pill ' + (i.xy ? "xy" : "out") + '">' + (i.xy ? "已上架" : "未上架") + '</span>';
+  }
+  if(isPending(i)) out += '<span class="pill pend">待发货</span>';
+  if(isUnsettled(i)) out += '<span class="pill pend">待结算</span>';
+  if(con && i.status === "已售出" && i.settled) out += '<span class="pill">已结算</span>';
+  if(lotOfItem(i.id)) out += '<span class="pill lot">在拍</span>';
+  out += '<span class="pill ' + (i.lab ? "ok" : "pend") + '">' + (i.lab ? "已贴标" : "未贴标") + '</span>';
+  return out;
+}
+// 没摊开时：一张叠卡，编号旁标 ×N，底下一句「点开看这 N 件 ▾」
+function ledgerFoldHtml(blk, kws){
+  var i = blk.items[0], n = blk.items.length;
+  var con = isConsign(i);
+  var p = (i.status === "已售出" && i.price > 0) ? netOf(i) : null;
+  var typeTxt = i.type === "mint" ? "全新未拆" : (i.grade ? "中古 " + i.grade : "中古");
+  var src = srcOf(i);
+  var buyTag = con ? "结 " : (src === "recycle" ? "收 " : "买 ");
+  return '<div class="it fld" role="button" tabindex="0" aria-expanded="false" data-fi="' + foldFi(blk.key) + '"' +
+      ' title="' + n + ' 件一样的，点开看每一件">' +
+    '<div class="main">' +
+      '<div class="code"><span class="cd">' + hl(i.code, kws) +
+        '<em class="fld-n">×' + n + '</em></span><span class="tags">' + foldPillsHtml(i) + '</span></div>' +
+      '<div class="meta">' + (hl(i.ip, kws)||"—") +
+        (i.chara ? " · " + hl(i.chara, kws) : "") +
+        (i.charaKind && splitChara(i.chara).length > 1
+          ? '<span class="pill sm gray" style="margin-left:5px">' + (i.charaKind === "set" ? "一套多件" : "同图多人") + '</span>' : "") +
+        (i.motif ? " · " + hl(i.motif, kws) : "") +
+        (catName(i.cat) ? " · " + esc(catName(i.cat)) : "") +
+        " · " + typeTxt + '</div>' +
+      '<div class="note">' + (i.note ? hl(i.note, kws) + '　' : '') +
+        '<span class="fld-t">点开看这 ' + n + ' 件 ▾</span></div>' +
+    '</div>' +
+    '<div class="money">' +
+      '<div class="p">' + buyTag + moneyC(settleOf(i)) + '</div>' +
+      (!con && i.suggest > 0 ? '<div class="sug">建议收货价 ' + moneyC(i.suggest) + '</div>' : "") +
+      '<div class="s' + (i.status === "已售出" && p !== null ? (p < 0 ? " bad" : " ok") : "") + '">' +
+        (i.status === "已售出"
+          ? (p===null ? "已售" : "净 " + money(p))
+          : (i.price > 0 ? "挂 " + moneyC(i.price) : "未定价")) +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+// 摊开后：一条组头条（写着是哪几件 + 收起）+ 原来的每一件 + 底部再放一个收起
+function ledgerOpenGroupHtml(blk, kws){
+  var n = blk.items.length;
+  var fi = foldFi(blk.key);
+  var codes = blk.items.slice(0, 3).map(function(x){ return x.code; }).join("、");
+  return '<div class="fldgrp">' +
+    '<div class="fldbar" role="button" tabindex="0" aria-expanded="true" data-fi="' + fi + '">' +
+      '<span class="fld-bar-t">同款 <b>' + n + '</b> 件 · ' + esc(codes) + (n > 3 ? " 等" : "") + '</span>' +
+      '<span class="fldbar-x">收起 ▴</span>' +
+    '</div>' +
+    blk.items.map(function(i){ return ledgerRowHtml(i, kws); }).join("") +
+    '<button type="button" class="fld-end" data-fi="' + fi + '">收起这 ' + n + ' 件 ▴</button>' +
+  '</div>';
+}
+function ledgerRowHtml(i, kws){
+  var con = isConsign(i);
+  var p = (i.status === "已售出" && i.price > 0) ? netOf(i) : null;
+  var typeTxt = i.type === "mint" ? "全新未拆" : (i.grade ? "中古 " + i.grade : "中古");
+  var src = srcOf(i);
+  var buyTag = con ? "结 " : (src === "recycle" ? "收 " : "买 ");
+  return '<div class="it' + (BATCH.on ? " batch-on" : "") +
+    (BATCH.on && BATCH.ids[i.id] ? " bpick" : "") + '" data-id="' + i.id + '">' +
+    (BATCH.on ? '<span class="bck" aria-hidden="true"></span>' : "") +
+    '<div class="main">' +
+      '<div class="code"><span class="cd">' + hl(i.code, kws) + '</span><span class="tags">' +
+        (selfOnlySource()
+          ? '<span class="pill gray">' + SRC_NAME[src] + '</span>'
+          : qTagBtn(src === "self" ? "gray" : (con ? "con" : "gray"), SRC_NAME[src], "src",
+              "点一下改来源")) +
+        qTagBtn(i.status === "已售出" ? "" : (keepOf(i) ? "keep" : ""),
+          "状态·" + (keepOf(i) && i.status !== "已售出" ? "自留" : (i.status || "在库")), "status",
+          "点一下改成" + qStatusNext(i),
+          i.status === "已售出" ? "background:var(--ok-soft);color:var(--ok)"
+            : (keepOf(i) ? "" : "background:var(--brand-soft);color:var(--brand)")) +
+        (keepOf(i) && i.status !== "已售出"
+          ? (i.xy ? qTagBtn("xy", "已上架", "xy", "点一下取消上架") : "")
+          : (i.status === "已售出"
+              ? '<span class="pill ' + (i.xy ? "xy" : "out") + '">' + (i.xy ? "已上架" : "未上架") + '</span>'
+              : qTagBtn(i.xy ? "xy" : "out", i.xy ? "已上架" : "未上架", "xy",
+                  i.xy ? "点一下取消上架" : "点一下标记上架"))) +
+        (isPending(i) ? '<span class="pill pend">待发货</span>' : "") +
+        (isUnsettled(i) ? '<span class="pill pend">待结算</span>' : "") +
+        (con && i.status === "已售出" && i.settled ? '<span class="pill">已结算</span>' : "") +
+        (lotOfItem(i.id) ? '<span class="pill lot">在拍</span>' : "") +
+        qTagBtn(i.lab ? "ok" : "pend", i.lab ? "已贴标" : "未贴标", "lab",
+          i.lab ? "点一下改回未贴标" : "点一下标记已贴标") + '</span></div>' +
+      '<div class="meta">' + (hl(i.ip, kws)||"—") +
+        (i.chara ? " · " + hl(i.chara, kws) : "") +
+        (i.charaKind && splitChara(i.chara).length > 1
+          ? '<span class="pill sm gray" style="margin-left:5px">' + (i.charaKind === "set" ? "一套多件" : "同图多人") + '</span>' : "") +
+        (i.motif ? " · " + hl(i.motif, kws) : "") +
+        (catName(i.cat) ? " · " + esc(catName(i.cat)) : "") +
+        " · " + typeTxt + '</div>' +
+      (i.note ? '<div class="note">' + hl(i.note, kws) + '</div>' : "") +
+    '</div>' +
+    '<div class="money">' +
+      '<div class="p">' + buyTag + moneyC(settleOf(i)) + '</div>' +
+      (!con && i.suggest > 0 ? '<div class="sug">建议收货价 ' + moneyC(i.suggest) + '</div>' : "") +
+      '<div class="s' + (i.status === "已售出" && p !== null ? (p < 0 ? " bad" : " ok") : "") + '">' +
+        (i.status === "已售出"
+          ? (p===null ? "已售" : "净 " + money(p))
+          : (i.price > 0 ? "挂 " + moneyC(i.price) : "未定价")) +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
 function render(){
   refreshLists();
   renderGroups();
@@ -9764,7 +9948,14 @@ function render(){
   }
   var psig = [kws.join("\u0001"), fltTotal(), SORT.k, SORT.dir, viewOn ? "v" : "", ONLY_UNLAB ? "u" : "", tabNow].join("|");
   if(psig !== LPAGE_SIG){ LPAGE_SIG = psig; LPAGE = 1; }
-  var pages = Math.max(1, Math.ceil(n / LPAGE_N));
+  // 同款折叠：完全一样的件并成一块；批量勾选时不并，免得点不开某一件
+  var blocks = foldBlocks(sortItems(items), BATCH.on);
+  // 摊开记录只留当前列表里还在的组；换筛选后旧组的记录顺手清掉，还在一的组不会被合上
+  var foldLive = {};
+  blocks.forEach(function(b){ if(b.items.length > 1) foldLive[b.key] = 1; });
+  Object.keys(FOLD_OPEN).forEach(function(k){ if(!foldLive[k]) delete FOLD_OPEN[k]; });
+  // 按块分页：一块算一条，一组同款不会被切到两页
+  var pages = Math.max(1, Math.ceil(blocks.length / LPAGE_N));
   if(LPAGE > pages) LPAGE = pages;
   if(LPAGE < 1) LPAGE = 1;
   var from = (LPAGE - 1) * LPAGE_N;
@@ -9938,65 +10129,41 @@ function render(){
     return;
   }
   var html = "";
-  var pageItems = sortItems(items).slice(from, from + LPAGE_N);
+  var pageBlocks = blocks.slice(from, from + LPAGE_N);
+  var pageItems = [];
+  pageBlocks.forEach(function(b){ b.items.forEach(function(x){ pageItems.push(x); }); });
   if(BATCH.on){
     BATCH.total = n;
     BATCH.page = pageItems.map(function(x){ return x.id; });
   }
-  pageItems.forEach(function(i){
-    var con = isConsign(i);
-    var p = (i.status === "已售出" && i.price > 0) ? netOf(i) : null;
-    var typeTxt = i.type === "mint" ? "全新未拆" : (i.grade ? "中古 " + i.grade : "中古");
-    var src = srcOf(i);
-    var buyTag = con ? "结 " : (src === "recycle" ? "收 " : "买 ");
-    html += '<div class="it' + (BATCH.on ? " batch-on" : "") +
-      (BATCH.on && BATCH.ids[i.id] ? " bpick" : "") + '" data-id="' + i.id + '">' +
-      (BATCH.on ? '<span class="bck" aria-hidden="true"></span>' : "") +
-      '<div class="main">' +
-        '<div class="code"><span class="cd">' + hl(i.code, kws) + '</span><span class="tags">' +
-          (selfOnlySource()
-            ? '<span class="pill gray">' + SRC_NAME[src] + '</span>'
-            : qTagBtn(src === "self" ? "gray" : (con ? "con" : "gray"), SRC_NAME[src], "src",
-                "点一下改来源")) +
-          qTagBtn(i.status === "已售出" ? "" : (keepOf(i) ? "keep" : ""),
-            "状态·" + (keepOf(i) && i.status !== "已售出" ? "自留" : (i.status || "在库")), "status",
-            "点一下改成" + qStatusNext(i),
-            i.status === "已售出" ? "background:var(--ok-soft);color:var(--ok)"
-              : (keepOf(i) ? "" : "background:var(--brand-soft);color:var(--brand)")) +
-          (keepOf(i) && i.status !== "已售出"
-            ? (i.xy ? qTagBtn("xy", "已上架", "xy", "点一下取消上架") : "")
-            : (i.status === "已售出"
-                ? '<span class="pill ' + (i.xy ? "xy" : "out") + '">' + (i.xy ? "已上架" : "未上架") + '</span>'
-                : qTagBtn(i.xy ? "xy" : "out", i.xy ? "已上架" : "未上架", "xy",
-                    i.xy ? "点一下取消上架" : "点一下标记上架"))) +
-          (isPending(i) ? '<span class="pill pend">待发货</span>' : "") +
-          (isUnsettled(i) ? '<span class="pill pend">待结算</span>' : "") +
-          (con && i.status === "已售出" && i.settled ? '<span class="pill">已结算</span>' : "") +
-          (lotOfItem(i.id) ? '<span class="pill lot">在拍</span>' : "") +
-          qTagBtn(i.lab ? "ok" : "pend", i.lab ? "已贴标" : "未贴标", "lab",
-            i.lab ? "点一下改回未贴标" : "点一下标记已贴标") + '</span></div>' +
-        '<div class="meta">' + (hl(i.ip, kws)||"—") +
-          (i.chara ? " · " + hl(i.chara, kws) : "") +
-          (i.charaKind && splitChara(i.chara).length > 1
-            ? '<span class="pill sm gray" style="margin-left:5px">' + (i.charaKind === "set" ? "一套多件" : "同图多人") + '</span>' : "") +
-          (i.motif ? " · " + hl(i.motif, kws) : "") +
-          (catName(i.cat) ? " · " + esc(catName(i.cat)) : "") +
-          " · " + typeTxt + '</div>' +
-        (i.note ? '<div class="note">' + hl(i.note, kws) + '</div>' : "") +
-      '</div>' +
-      '<div class="money">' +
-        '<div class="p">' + buyTag + moneyC(settleOf(i)) + '</div>' +
-        (!con && i.suggest > 0 ? '<div class="sug">建议收货价 ' + moneyC(i.suggest) + '</div>' : "") +
-        '<div class="s' + (i.status === "已售出" && p !== null ? (p < 0 ? " bad" : " ok") : "") + '">' +
-          (i.status === "已售出"
-            ? (p===null ? "已售" : "净 " + money(p))
-            : (i.price > 0 ? "挂 " + moneyC(i.price) : "未定价")) +
-        '</div>' +
-      '</div>' +
-    '</div>';
+  FOLD_DOM = []; FOLD_IDX = {};
+  pageBlocks.forEach(function(blk){
+    if(blk.items.length < 2){ html += ledgerRowHtml(blk.items[0], kws); return; }
+    html += FOLD_OPEN[blk.key] ? ledgerOpenGroupHtml(blk, kws) : ledgerFoldHtml(blk, kws);
   });
   $("list").innerHTML = html;
-  Array.prototype.forEach.call($("list").querySelectorAll(".it"), function(el){
+  // 折叠卡 / 组头条 / 收起条：点一下展开或收起；键盘 Tab 走到也能开
+  Array.prototype.forEach.call($("list").querySelectorAll("[data-fi]"), function(el){
+    var act = function(){
+      var k = FOLD_DOM[+el.getAttribute("data-fi")];
+      if(k == null) return;
+      if(FOLD_OPEN[k]) delete FOLD_OPEN[k]; else FOLD_OPEN[k] = 1;
+      var fi = el.getAttribute("data-fi");
+      render();
+      // DOM 换了一批，焦点挪回同组的新元素（折叠卡或组头条），键盘能接着开合
+      var nx = $("list").querySelector('[data-fi="' + fi + '"]');
+      if(nx){ try{ nx.focus({preventScroll: true}); }catch(e){} }
+    };
+    el.onclick = function(ev){ ev.preventDefault(); act(); };
+    if(el.tagName !== "BUTTON"){
+      el.onkeydown = function(ev){
+        if(ev.key !== "Enter" && ev.key !== " ") return;
+        ev.preventDefault();
+        act();
+      };
+    }
+  });
+  Array.prototype.forEach.call($("list").querySelectorAll(".it:not(.fld)"), function(el){
     el.tabIndex = 0;
     el.onclick = function(ev){
       var it = S.items.filter(function(x){ return x.id === el.dataset.id; })[0];
@@ -10026,12 +10193,12 @@ function render(){
       el.click();
     };
   });
-  paintPager(n, pages);
+  paintPager(n, pages, blocks.length);
   paintBatchBar();
 }
 
 // 翻页条：页码只显示首尾和当前页左右各一页，中间用 …，一页装得下时整条收掉
-function paintPager(n, pages){
+function paintPager(n, pages, rows){
   var el = $("lpager");
   if(!el) return;
   if(pages <= 1){ el.className = "lpager"; el.innerHTML = ""; return; }
@@ -10050,8 +10217,10 @@ function paintPager(n, pages){
   bs.push('<button type="button" data-pg="' + (LPAGE + 1) + '"' +
     (LPAGE === pages ? " disabled" : "") + '>下页 ›</button>');
   el.className = "lpager on";
-  el.innerHTML = '<div class="pg-n">共 <b>' + n + '</b> 件<span class="pg-per"> · 每页 ' + LPAGE_N +
-    ' 条</span> · 第 <b>' + LPAGE + '</b>/' + pages + ' 页</div>' +
+  el.innerHTML = '<div class="pg-n">共 <b>' + n + '</b> 件' +
+    (rows && rows < n ? '<span class="pg-per"> · 同款并成 ' + rows + ' 条</span>' : '') +
+    '<span class="pg-per"> · 每页 ' + LPAGE_N + ' 条</span>' +
+    ' · 第 <b>' + LPAGE + '</b>/' + pages + ' 页</div>' +
     '<div class="pg-r"><div class="pg-bs">' + bs.join("") + '</div>' +
     '<label class="pg-jump">跳至<input type="number" inputmode="numeric" pattern="[0-9]*" id="pgJump" min="1" max="' +
       pages + '" value="' + LPAGE + '" aria-label="输入页码，回车跳转">页</label></div>';
