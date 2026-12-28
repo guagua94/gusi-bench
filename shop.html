@@ -178,7 +178,11 @@ body{
 .pg{min-height:44px;padding:0 2px;border:0;background:none;font-family:inherit;font-size:13px;color:var(--ink);
   border-bottom:1.5px solid var(--ink);cursor:pointer}
 .pg[disabled]{opacity:.3;cursor:default;border-bottom-color:var(--line)}
-.pg-i{font-family:var(--num);font-size:12.5px;color:var(--ink-2);letter-spacing:.02em}
+.pg-i{display:inline-flex;align-items:center;font-family:var(--num);font-size:12.5px;color:var(--ink-2);letter-spacing:.02em}
+.pg-in{width:3.1em;height:36px;margin:0 5px;padding:0 2px;border:0;border-bottom:1.5px solid var(--line);border-radius:0;background:transparent;
+  font-family:var(--num);font-size:13px;color:var(--ink);text-align:center;-webkit-appearance:none;appearance:textfield}
+.pg-in:focus{outline:0;border-bottom-color:var(--ink)}
+.pg-in::-webkit-outer-spin-button,.pg-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 
 /* ---------- 筛选面板 ---------- */
 .flt-mask{position:fixed;inset:0;background:rgba(30,26,20,.44);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -861,12 +865,46 @@ function render(){
     var pages = Math.max(1, Math.ceil(GROUPS.length / PAGE_N));
     html += '<div class="pager">' +
       '<button class="pg" data-pg="' + (PAGE - 1) + '"' + (PAGE <= 1 ? ' disabled' : '') + '>上一页</button>' +
-      '<span class="pg-i">第 ' + PAGE + ' / ' + pages + ' 页</span>' +
+      '<span class="pg-i">第 <input class="pg-in" id="pgJump" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="' + pages + '" value="' + PAGE + '" aria-label="输入页码，回车跳转" autocomplete="off"> / ' + pages + ' 页</span>' +
       '<button class="pg" data-pg="' + (PAGE + 1) + '"' + (PAGE >= pages ? ' disabled' : '') + '>下一页</button>' +
       '</div>';
   }
   $("list").innerHTML = html;
+  bindPager();
   fixImgs($("list"));
+}
+/* 翻页：按钮和输入框共用；换页后把眼睛带回列表开头 */
+function goPage(p){
+  var pages = Math.max(1, Math.ceil(GROUPS.length / PAGE_N));
+  p = Math.min(pages, Math.max(1, parseInt(p, 10) || 1));
+  if(p === PAGE) return;
+  PAGE = p;
+  render();
+  var top = $("list").getBoundingClientRect().top + window.scrollY - 76;
+  window.scrollTo(0, Math.max(0, top));
+}
+/* 页码跳转：输入页码回车（或移开焦点）直接翻过去，几十页也不用一页页点 */
+function bindPager(){
+  var jp = $("pgJump");
+  if(!jp) return;
+  var pages = Math.max(1, Math.ceil(GROUPS.length / PAGE_N));
+  var jump = function(){
+    var raw = String(jp.value == null ? "" : jp.value).replace(/[^\d]/g, "");
+    var p = parseInt(raw, 10);
+    if(!(p >= 1)){ jp.value = PAGE; return; }   // 空着或填 0：退回当前页
+    if(p > pages) p = pages;
+    if(p === PAGE){ jp.value = PAGE; return; }
+    goPage(p);
+  };
+  jp.onkeydown = function(ev){
+    if(ev.key === "Enter"){ ev.preventDefault(); jump(); }
+    else if(ev.key === "Escape"){ jp.value = PAGE; jp.blur(); }
+  };
+  jp.onblur = function(){
+    if(!document.body.contains(jp)) return;     // 已经翻页重建过了，旧输入框的失焦别再跳一次
+    if(String(jp.value).replace(/[^\d]/g, "") !== String(PAGE)) jump();
+  };
+  jp.onfocus = function(){ try{ jp.select(); }catch(e){} };
 }
 
 /* 图片回退：编号.jpg 缺失时试 编号-1.jpg（批量改名工具常从 -1 起） */
@@ -1165,11 +1203,7 @@ document.addEventListener("click", function(e){
   var pg = t.closest("[data-pg]");
   if(pg){
     if(pg.disabled) return;
-    var pagesN = Math.max(1, Math.ceil(GROUPS.length / PAGE_N));
-    PAGE = Math.min(pagesN, Math.max(1, Number(pg.getAttribute("data-pg")) || 1));
-    render();
-    var top = $("list").getBoundingClientRect().top + window.scrollY - 76;
-    window.scrollTo(0, Math.max(0, top));
+    goPage(Number(pg.getAttribute("data-pg")) || 1);
     return;
   }
   if(t.closest("[data-close]")){ closeSheet(); return; }
