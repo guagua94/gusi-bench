@@ -746,7 +746,6 @@ function groupCard(g){
   var priceTxt = !ps.length ? "—" : (lo === hi ? money(lo) : money(lo) + '<small>起</small>');
   var metaBits = [];
   if(first.cat) metaBits.push(first.cat);
-  metaBits.push(g.items.length + " 件合售");
   var meta = '<p class="meta">' + (first.code ? '<b>' + esc(first.code) + '</b>' : '') +
     '<span>' + esc(metaBits.join(" · ")) + '</span></p>';
   return '<article class="item is-set" data-g="' + esc(g.key) + '">' +
@@ -757,7 +756,7 @@ function groupCard(g){
       '<span class="ptag">' + priceTxt + '</span>' +
     '</div>' +
     titleHtml(first) + meta +
-    '<div class="row"><span class="stock">整套不拆</span>' +
+    '<div class="row"><span class="stock">可单独购买</span>' +
       '<button class="pick" type="button" data-g="' + esc(g.key) + '">看这 ' + g.items.length + ' 件 →</button></div>' +
     '</article>';
 }
