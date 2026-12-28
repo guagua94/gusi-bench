@@ -785,6 +785,13 @@ footer{text-align:center;font-size:11.5px;color:var(--sub);padding:26px 0 10px;l
 .bs-row.on{border-color:#d8bfa8;background:#fdf7f0}
 .bs-ck{width:18px;height:18px;flex:0 0 18px;border-radius:5px;border:1px solid #d6cabb;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
 .bs-row.on .bs-ck{background:var(--brand,#a2582f);border-color:var(--brand,#a2582f)}
+.bs-q{position:relative;margin:0 0 10px}
+.bs-q .sh-i{padding-right:44px}
+.bs-q .clr{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:26px;height:26px;
+  border:0;border-radius:50%;background:var(--line2);color:var(--sub);font-size:15px;line-height:1;
+  font-family:inherit;cursor:pointer;display:none;padding:0}
+.bs-q .clr.on{display:block}
+.bs-q input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .sh-b.picked{background:var(--brand-soft);border-color:#e6cfb8;color:var(--brand);font-weight:600}
 .sh-b.picked em{color:var(--brand);opacity:.75}
 .sh-f{margin-bottom:12px}
@@ -8375,25 +8382,19 @@ function openShopBatch(){
   renderBatchSheet(cand, picked);
 }
 function renderBatchSheet(cand, picked){
-  var rows = !cand.length ? '<div class="sh-s" style="padding:12px 2px">现在没有待上架的件；已经上过店铺的件可以用下面的按钮刷新标记。</div>' : cand.map(function(it){
-    return '<button class="bs-row' + (picked[it.id] ? " on" : "") + '" data-bs="' + it.id + '">' +
-      '<span class="bs-ck">✓</span>' +
-      '<span style="flex:1;min-width:0;text-align:left">' +
-        '<span style="display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
-          esc(it.code || "") + " · " + esc(shopTitleOf(it)) + '</span>' +
-        '<span style="display:block;font-size:12px;opacity:.7">售价 ' + money0(it.price || 0) + '</span>' +
-      '</span></button>';
-  }).join("");
   var sh = $("sheet");
   SHEET_ITEM = null; SHEET_PICK = null; SHEET_OK = null;
+  var q = "", sub0 = "勾选要放上陈列的件，共 " + cand.length + " 件待上架";
   sh.innerHTML = '<div class="mask"></div><div class="panel">' +
     '<div class="sh-t">批量上架到店铺</div>' +
-    '<div class="sh-s">勾选要放上陈列的件，共 ' + cand.length + ' 件待上架</div>' +
+    '<div class="sh-s" id="bsSub">' + sub0 + '</div>' +
+    '<div class="bs-q"><input class="sh-i" id="bsQ" type="search" placeholder="搜编号 / IP / 品名 / 角色" autocomplete="off" spellcheck="false">' +
+      '<button class="clr" id="bsQc" type="button" aria-label="清空搜索">×</button></div>' +
     '<div style="display:flex;gap:8px;margin:2px 0 10px">' +
       '<button class="sh-b plain" id="bsAll" style="flex:1">全选</button>' +
       '<button class="sh-b plain" id="bsNone" style="flex:1">全不选</button>' +
     '</div>' +
-    '<div style="max-height:44vh;overflow:auto;padding-right:2px">' + rows + '</div>' +
+    '<div id="bsList" style="max-height:44vh;overflow:auto;padding-right:2px"></div>' +
     '<button class="sh-b plain" id="bsXy" style="width:100%;margin-bottom:8px">同步「已上闲鱼」标记到店铺</button>' +
     '<div class="sh-row">' +
       '<button class="sh-b plain" data-cancel="1">取消</button>' +
@@ -8401,13 +8402,53 @@ function renderBatchSheet(cand, picked){
     '</div>' +
   '</div>';
   sh.classList.add("on");
+  /* 当前搜索词下看得到的件（没搜就是全部）；全选/全不选也只动这一批 */
+  function visList(){
+    var kws = searchKws(q);
+    if(!kws.length) return cand;
+    return cand.filter(function(it){
+      var s = pySrc(it);
+      return kwsHit({s: s, py: pyInit(s)}, kws);
+    });
+  }
+  function paint(){
+    var list = visList(), box = $("bsList"), kw = q.trim();
+    if(box){
+      if(!cand.length){
+        box.innerHTML = '<div class="sh-s" style="padding:12px 2px">现在没有待上架的件；已经上过店铺的件可以用下面的按钮刷新标记。</div>';
+      }else if(!list.length){
+        box.innerHTML = '<div class="sh-s" style="padding:12px 2px">没有搜到「' + esc(kw) + '」相关的件，换个词试试。</div>';
+      }else{
+        box.innerHTML = list.map(function(it){
+          return '<button class="bs-row' + (picked[it.id] ? " on" : "") + '" data-bs="' + it.id + '">' +
+            '<span class="bs-ck">✓</span>' +
+            '<span style="flex:1;min-width:0;text-align:left">' +
+              '<span style="display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+                esc(it.code || "") + " · " + esc(shopTitleOf(it)) + '</span>' +
+              '<span style="display:block;font-size:12px;opacity:.7">售价 ' + money0(it.price || 0) + '</span>' +
+            '</span></button>';
+        }).join("");
+      }
+      box.scrollTop = 0;
+    }
+    var sub = $("bsSub");
+    if(sub) sub.textContent = kw ? "搜到 " + list.length + " / " + cand.length + " 件待上架" : sub0;
+    var qc = $("bsQc");
+    if(qc) qc.classList.toggle("on", q.length > 0);
+  }
   function upd(){
     var n = 0;
     cand.forEach(function(it){ if(picked[it.id]) n++; });
     var go = $("bsGo");
     if(go) go.textContent = n ? "上架选中 " + n + " 件" : "上架选中";
   }
-  upd();
+  paint(); upd();
+  var qi = $("bsQ");
+  qi.oninput = function(){ q = this.value || ""; paint(); };
+  qi.onkeydown = function(ev){
+    if(ev.key === "Escape" && q){ ev.preventDefault(); ev.stopPropagation(); q = ""; qi.value = ""; paint(); }
+  };
+  $("bsQc").onclick = function(){ q = ""; qi.value = ""; paint(); try{ qi.focus(); }catch(e){} };
   sh.onclick = function(e){
     var t = e.target;
     var row = t.closest ? t.closest("[data-bs]") : null;
@@ -8420,7 +8461,8 @@ function renderBatchSheet(cand, picked){
     }
     if(t.id === "bsAll" || t.id === "bsNone"){
       var on = t.id === "bsAll";
-      cand.forEach(function(it){ if(on) picked[it.id] = true; else delete picked[it.id]; });
+      /* 只改眼下搜出来的这屏，搜不到的地方不动 */
+      visList().forEach(function(it){ if(on) picked[it.id] = true; else delete picked[it.id]; });
       var all = sh.querySelectorAll("[data-bs]");
       for(var i2 = 0; i2 < all.length; i2++) all[i2].classList.toggle("on", !!picked[all[i2].getAttribute("data-bs")]);
       upd();
@@ -8450,38 +8492,72 @@ function openShopUnbatch(){
   renderUnbatchSheet(cand, picked);
 }
 function renderUnbatchSheet(cand, picked){
-  var rows = !cand.length ? '<div class="sh-s" style="padding:12px 2px">现在没有已上架到店铺的件。</div>' : cand.map(function(it){
-    return '<button class="bs-row' + (picked[it.id] ? " on" : "") + '" data-ub="' + it.id + '">' +
-      '<span class="bs-ck">✓</span>' +
-      '<span style="flex:1;min-width:0;text-align:left">' +
-        '<span style="display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
-          esc(it.code || "") + " · " + esc(shopTitleOf(it)) + '</span>' +
-        '<span style="display:block;font-size:12px;opacity:.7">售价 ' + money0(it.price || 0) + '</span>' +
-      '</span></button>';
-  }).join("");
   var sh = $("sheet");
   SHEET_ITEM = null; SHEET_PICK = null; SHEET_OK = null;
+  var q = "", sub0 = "勾选要从陈列撤下的件，共 " + cand.length + " 件在架上";
   sh.innerHTML = '<div class="mask"></div><div class="panel">' +
     '<div class="sh-t">批量下架（从陈列撤下）</div>' +
-    '<div class="sh-s">勾选要从陈列撤下的件，共 ' + cand.length + ' 件在架上</div>' +
+    '<div class="sh-s" id="ubSub">' + sub0 + '</div>' +
+    '<div class="bs-q"><input class="sh-i" id="ubQ" type="search" placeholder="搜编号 / IP / 品名 / 角色" autocomplete="off" spellcheck="false">' +
+      '<button class="clr" id="ubQc" type="button" aria-label="清空搜索">×</button></div>' +
     '<div style="display:flex;gap:8px;margin:2px 0 10px">' +
       '<button class="sh-b plain" id="ubAll" style="flex:1">全选</button>' +
       '<button class="sh-b plain" id="ubNone" style="flex:1">全不选</button>' +
     '</div>' +
-    '<div style="max-height:44vh;overflow:auto;padding-right:2px">' + rows + '</div>' +
+    '<div id="ubList" style="max-height:44vh;overflow:auto;padding-right:2px"></div>' +
     '<div class="sh-row">' +
       '<button class="sh-b plain" data-cancel="1">取消</button>' +
       '<button class="sh-b primary" id="ubGo">下架选中</button>' +
     '</div>' +
   '</div>';
   sh.classList.add("on");
+  /* 当前搜索词下看得到的件（没搜就是全部）；全选/全不选也只动这一批 */
+  function visList(){
+    var kws = searchKws(q);
+    if(!kws.length) return cand;
+    return cand.filter(function(it){
+      var s = pySrc(it);
+      return kwsHit({s: s, py: pyInit(s)}, kws);
+    });
+  }
+  function paint(){
+    var list = visList(), box = $("ubList"), kw = q.trim();
+    if(box){
+      if(!cand.length){
+        box.innerHTML = '<div class="sh-s" style="padding:12px 2px">现在没有已上架到店铺的件。</div>';
+      }else if(!list.length){
+        box.innerHTML = '<div class="sh-s" style="padding:12px 2px">没有搜到「' + esc(kw) + '」相关的件，换个词试试。</div>';
+      }else{
+        box.innerHTML = list.map(function(it){
+          return '<button class="bs-row' + (picked[it.id] ? " on" : "") + '" data-ub="' + it.id + '">' +
+            '<span class="bs-ck">✓</span>' +
+            '<span style="flex:1;min-width:0;text-align:left">' +
+              '<span style="display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+                esc(it.code || "") + " · " + esc(shopTitleOf(it)) + '</span>' +
+              '<span style="display:block;font-size:12px;opacity:.7">售价 ' + money0(it.price || 0) + '</span>' +
+            '</span></button>';
+        }).join("");
+      }
+      box.scrollTop = 0;
+    }
+    var sub = $("ubSub");
+    if(sub) sub.textContent = kw ? "搜到 " + list.length + " / " + cand.length + " 件在架上" : sub0;
+    var qc = $("ubQc");
+    if(qc) qc.classList.toggle("on", q.length > 0);
+  }
   function upd(){
     var n = 0;
     cand.forEach(function(it){ if(picked[it.id]) n++; });
     var go = $("ubGo");
     if(go) go.textContent = n ? "下架选中 " + n + " 件" : "下架选中";
   }
-  upd();
+  paint(); upd();
+  var qi = $("ubQ");
+  qi.oninput = function(){ q = this.value || ""; paint(); };
+  qi.onkeydown = function(ev){
+    if(ev.key === "Escape" && q){ ev.preventDefault(); ev.stopPropagation(); q = ""; qi.value = ""; paint(); }
+  };
+  $("ubQc").onclick = function(){ q = ""; qi.value = ""; paint(); try{ qi.focus(); }catch(e){} };
   sh.onclick = function(e){
     var t = e.target;
     var row = t.closest ? t.closest("[data-ub]") : null;
@@ -8494,7 +8570,8 @@ function renderUnbatchSheet(cand, picked){
     }
     if(t.id === "ubAll" || t.id === "ubNone"){
       var on = t.id === "ubAll";
-      cand.forEach(function(it){ if(on) picked[it.id] = true; else delete picked[it.id]; });
+      /* 只改眼下搜出来的这屏，搜不到的地方不动 */
+      visList().forEach(function(it){ if(on) picked[it.id] = true; else delete picked[it.id]; });
       var all = sh.querySelectorAll("[data-ub]");
       for(var i2 = 0; i2 < all.length; i2++) all[i2].classList.toggle("on", !!picked[all[i2].getAttribute("data-ub")]);
       upd();
