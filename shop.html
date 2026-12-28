@@ -240,8 +240,8 @@ body{
 .kv dd{margin:0;color:var(--ink);padding:10px 0;border-bottom:1px solid var(--line);word-break:break-all;text-align:right}
 .kv dt:last-of-type,.kv dd:last-of-type{border-bottom:0}
 .kv dd[data-copy]{color:var(--tape);cursor:pointer;font-family:var(--num);font-weight:700;letter-spacing:.04em}
-.sh-memo{margin:16px 0 0;padding:12px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;font-size:13px;color:var(--ink);line-height:1.75}
-.sh-memo b{display:block;font-size:11.5px;font-weight:500;color:var(--ink-2);letter-spacing:.06em;margin-bottom:3px}
+.kv dd.kv-note{text-align:left;line-height:1.75;word-break:break-word;white-space:pre-wrap}
+.kv dd.is-empty{color:var(--ink-2);opacity:.6}
 .sh-fold{margin:14px 0 0;border-top:1px solid var(--line);padding-top:0}
 .sh-fold summary{list-style:none;cursor:pointer;padding:12px 0;font-size:13px;color:var(--ink-2);display:flex;justify-content:space-between;align-items:center}
 .sh-fold summary::-webkit-details-marker{display:none}
@@ -1012,16 +1012,19 @@ function openDetail(key){
   var isMid = /中古/.test(g);
   var typeText = isMint ? "全新未拆" : (isMid ? "中古" : "");
   var flawText = r.flaws || (isMint ? "官瑕/厂瑕" : (isMid ? "中古品质" : "未标注"));
+  var memo = String(r.memo || "").trim();
   var pairs = [
     ["编号", r.code, 1], ["IP / 作品", r.ip], ["柄图", r.motif], ["角色", r.chara],
     ["品类", r.cat], ["类型", typeText], ["成色", g && g !== typeText ? g : ""], ["瑕疵", flawText],
+    ["备注", memo || "—", 0, memo ? "kv-note" : "is-empty"],
     ["库存", Number(r.qty) > 1 ? r.qty + " 件" : "1 件"],
     ["状态", "现货"],
     ["邮费", r.free_ship ? "包邮" : "非偏远 ¥8 起"],
     ["上架日期", fmtDate(r.updated_at)]
   ];
   var kv = pairs.filter(function(p){ return p[1]; }).map(function(p){
-    return "<dt>" + esc(p[0]) + "</dt><dd" + (p[2] ? ' data-copy="1"' : '') + ">" + esc(p[1]) + "</dd>";
+    return "<dt>" + esc(p[0]) + "</dt><dd" + (p[2] ? ' data-copy="1"' : '') +
+      (p[3] ? ' class="' + p[3] + '"' : '') + ">" + esc(p[1]) + "</dd>";
   }).join("");
 
   var url = imgUrl(r);
@@ -1045,7 +1048,6 @@ function openDetail(key){
       (titleParts(r).sub ? '<p class="sh-sub">' + esc(titleParts(r).sub) + '</p>' : '') +
       '<div class="sh-p">' + money(r.price) + '</div>' +
       '<dl class="kv">' + kv + '</dl>' +
-      (r.memo ? '<div class="sh-memo"><b>备注</b>' + esc(r.memo) + '</div>' : '') +
       (!r.free_ship && CFG.shipNote ? '<details class="sh-fold"><summary>运费说明</summary><p class="sh-note">' + esc(CFG.shipNote) + '</p></details>' : '') +
       '<p class="sh-note">' + note + '</p>' +
     '</div>' +
