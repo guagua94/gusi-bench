@@ -123,6 +123,14 @@ body{
   background:var(--tag);color:#FFF8ED;font-family:var(--display);font-weight:400;font-size:23px;line-height:1;
   letter-spacing:.01em;padding:8px 11px 7px;border-radius:5px;transform:rotate(-2.5deg);white-space:nowrap}
 .ptag small{font-family:var(--body);font-weight:500;font-size:11px;margin-left:1px}
+.ptag .p-orig{font-family:var(--num);font-size:12px;font-weight:500;color:#FFF8ED;opacity:.72;text-decoration:line-through;margin-left:4px;letter-spacing:0}
+.ptag .p-orig small{font-size:10px;margin-left:0}
+.dstamp{position:absolute;right:8px;top:8px;z-index:3;font-family:var(--display);font-size:14px;line-height:1;letter-spacing:.06em;
+  color:#FFF8ED;background:var(--tag);border-radius:4px;padding:5px 7px 4px;transform:rotate(3deg);white-space:nowrap;
+  box-shadow:0 2px 6px rgba(34,32,28,.16)}
+.d-tag{display:inline-block;font-style:normal;font-family:var(--num);font-size:11px;font-weight:700;line-height:1;letter-spacing:.02em;
+  color:#FFF8ED;background:var(--tag);border-radius:3px;padding:3px 4px 2px;margin-left:5px;vertical-align:2px;white-space:nowrap}
+.p-orig{font-style:normal;font-family:var(--num);font-size:11.5px;font-weight:500;color:var(--ink-2);text-decoration:line-through;margin-left:5px;opacity:.85}
 .stamps{position:absolute;left:10px;top:10px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 20px)}
 .stamp{font-family:var(--display);font-size:14px;line-height:1;letter-spacing:.06em;color:var(--tag);
   border:1.5px solid var(--tag);border-radius:4px;padding:5px 6px 4px;transform:rotate(-4deg);
@@ -235,12 +243,15 @@ body{
   text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
 .sh-sub{margin:4px 0 0;font-size:13px;line-height:1.6;color:var(--ink-2);word-break:keep-all;overflow-wrap:anywhere}
 .sh-p{margin:8px 0 0;font-family:var(--num);font-weight:700;font-size:32px;line-height:1.1;letter-spacing:-.02em;color:var(--tag)}
+.sh-p .d-tag{font-size:12px;padding:4px 5px 3px;margin-left:7px;vertical-align:4px}
+.sh-p .sh-orig{font-family:var(--num);font-size:15px;font-weight:500;color:var(--ink-2);text-decoration:line-through;margin-left:7px;opacity:.82;letter-spacing:0}
 .kv{display:grid;grid-template-columns:76px 1fr;gap:0 14px;margin:16px 0 0;font-size:14px}
 .kv dt{color:var(--ink-2);padding:10px 0;border-bottom:1px solid var(--line);font-size:12.5px;letter-spacing:.02em}
 .kv dd{margin:0;color:var(--ink);padding:10px 0;border-bottom:1px solid var(--line);word-break:break-all;text-align:right}
 .kv dt:last-of-type,.kv dd:last-of-type{border-bottom:0}
 .kv dd[data-copy]{color:var(--tape);cursor:pointer;font-family:var(--num);font-weight:700;letter-spacing:.04em}
 .kv dd.kv-note{text-align:left;line-height:1.75;word-break:break-word;white-space:pre-wrap}
+.kv dd.kv-disc{text-align:left;line-height:1.7;font-family:var(--num);font-weight:700;font-size:13.5px;color:var(--tag);word-break:normal;letter-spacing:.01em}
 .kv dd.is-empty{color:var(--ink-2);opacity:.6}
 .sh-fold{margin:14px 0 0;border-top:1px solid var(--line);padding-top:0}
 .sh-fold summary{list-style:none;cursor:pointer;padding:12px 0;font-size:13px;color:var(--ink-2);display:flex;justify-content:space-between;align-items:center}
@@ -368,6 +379,24 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
     transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+/* 柄图大卡：同 IP·柄图·品类 多款并成一张卡，款式点进去看（面板复用 .gl 同款清单骨架） */
+.bset{cursor:pointer}
+.bset .meta{margin-top:4px}
+.bset .meta span{margin-left:0}
+/* 柄图面板：顶部说明 + 款式行（复用同款清单 .gl 骨架，名字改角色字） */
+.bsum{margin:0 0 6px;font-size:12.5px;line-height:1.6;color:var(--ink-2);letter-spacing:.02em}
+.gs .cm b{display:flex;align-items:center;gap:7px;font-family:var(--display);font-weight:400;font-size:17px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gs .cm b>span{overflow:hidden;text-overflow:ellipsis}
+.vtag{flex:none;font-style:normal;font-family:var(--num);font-size:10.5px;font-weight:700;letter-spacing:.02em;line-height:1;
+  color:var(--tape);background:rgba(46,92,138,.10);border-radius:3px;padding:3px 5px 2px;white-space:nowrap}
+.sh-bk{flex:none;width:34px;height:38px;margin-right:-4px;padding:0;border:0;background:none;font-size:24px;line-height:1;
+  color:var(--ink);font-family:inherit;cursor:pointer}
+.sh-hd .sh-bk + b{flex:1;min-width:0}
+@media(max-width:600px){
+  .gs .cm b{font-size:15.5px;gap:5px}
+  .vtag{font-size:9.5px;padding:3px 4px 2px}
+  .dstamp{font-size:12px;padding:4px 6px 3px;right:6px;top:6px}
+}
 </style>
 </head>
 <body>
@@ -440,7 +469,7 @@ var CFG = {
           "💬 看实拍、问成色都可以，随时来问。"
 };
 
-var SEL = "item_key,code,title,ip,motif,chara,cat,grade,price,qty,memo,img,xy,xy_url,flaws,free_ship,sort,updated_at";
+var SEL = "item_key,code,title,ip,motif,chara,cat,grade,price,qty,memo,variant,discount,img,xy,xy_url,flaws,free_ship,sort,updated_at";
 var PRICE = [["","全部"],["0-20","¥20 以下"],["20-50","¥20–50"],["50-100","¥50–100"],["100-","¥100 以上"]];
 var SORTS = ["最新上架","价格低到高","价格高到低"];
 var CKEY = "gshop_cart_v1";
@@ -459,6 +488,30 @@ function stripEmoji(s){
   return String(s == null ? "" : s).replace(/^[\s\uFE0F\u200D\u2000-\u206F\u2600-\u27BF\u2B00-\u2BFF\u{1F000}-\u{1FAFF}]+/u, "").trim();
 }
 function money(n){ var v = Number(n || 0); return "¥" + (v % 1 ? v.toFixed(2) : v); }
+/* ---------- 折扣：台账登记 discount = 几折（8.5 = 8.5 折），小卖部现价 = 原价 × 折数 ÷ 10 ---------- */
+function r2(n){ return Math.round(Number(n || 0) * 100) / 100; }
+function discOf(r){
+  var d = Number(r && r.discount);
+  return (isFinite(d) && d > 0 && d < 10) ? d : 0;
+}
+function hasDisc(r){ return discOf(r) > 0 && Number((r && r.price) || 0) > 0; }
+function saleOf(r){
+  var p = Number((r && r.price) || 0), d = discOf(r);
+  return (d && p > 0) ? r2(p * d / 10) : p;
+}
+function fmtDisc(d){
+  d = Math.round(Number(d || 0) * 100) / 100;
+  return String(d).replace(/\.?0+$/, "");
+}
+/* 卡片右上角折扣标：整组同折扣写「8.5 折」；有折有不折写「低至 8.5 折」 */
+function discStampHtml(items){
+  var ds = [], n = 0;
+  (items || []).forEach(function(x){ if(Number(x.price || 0) > 0){ n++; if(hasDisc(x)) ds.push(discOf(x)); } });
+  if(!ds.length) return "";
+  var same = ds.length === n && ds.every(function(d){ return d === ds[0]; });
+  var lo = Math.min.apply(null, ds);
+  return '<span class="dstamp">' + (same ? "" : "低至 ") + fmtDisc(lo) + ' 折</span>';
+}
 function fmtDate(s){
   if(!s) return "";
   var d = new Date(s);
@@ -527,7 +580,7 @@ function cartTotal(){
   var t = 0;
   for(var k in CART){
     var it = findItem(k);
-    if(it) t += Number(it.price || 0) * CART[k];
+    if(it) t += saleOf(it) * CART[k];
   }
   return t;
 }
@@ -571,7 +624,10 @@ function copyList(){
   var lines = ["选货单 · " + cartCount() + " 件"];
   for(i = 0; i < keys.length; i++){
     var it = findItem(keys[i]);
-    lines.push((i + 1) + ". " + [it.code, it.title].filter(Boolean).join(" ") + " " + money(it.price) + " ×" + CART[keys[i]]);
+    lines.push((i + 1) + ". " + [it.code, it.title].filter(Boolean).join(" ") + " " +
+      (hasDisc(it)
+        ? money(saleOf(it)) + "（原价 " + money(it.price) + "，" + fmtDisc(discOf(it)) + " 折）"
+        : money(it.price)) + " ×" + CART[keys[i]]);
   }
   lines.push("合计 " + money(cartTotal()) + " · 不含运费");
   if(cartCount() > 1) lines.push("多件请开专拍链接");
@@ -629,8 +685,11 @@ function loadRows(sel, canRetry){
     })
     .catch(function(e){
       var msg = String((e && e.message) || e || "");
-      if(canRetry && sel.indexOf(",xy,") >= 0 && /column|42703|does not exist/i.test(msg)){
-        return loadRows(sel.replace(",xy,", ","), false);
+      if(/column|42703|does not exist|PGRST204/i.test(msg)){
+        /* 库还没加 discount / variant 列（台账的「折扣」「款式」还没在 Supabase 建）：先不带它拉，别影响陈列打开 */
+        if(sel.indexOf(",discount,") >= 0) return loadRows(sel.replace(",discount,", ","), canRetry);
+        if(sel.indexOf(",variant,") >= 0) return loadRows(sel.replace(",variant,", ","), canRetry);
+        if(canRetry && sel.indexOf(",xy,") >= 0) return loadRows(sel.replace(",xy,", ","), false);
       }
       fail(e);
     });
@@ -658,15 +717,15 @@ function filtered(){
     if(F.xy === "xy" && !(r.xy === true || String(r.xy_url || "").trim())) return false;
     if(F.ip && r.ip !== F.ip) return false;
     if(F.cat && r.cat !== F.cat) return false;
-    if(F.price && !inPrice(r.price)) return false;
+    if(F.price && !inPrice(saleOf(r))) return false;
     if(kw){
-      var s = [r.code, r.title, r.ip, r.motif, r.chara, r.cat].join(" ").toLowerCase();
+      var s = [r.code, r.title, r.ip, r.motif, r.chara, r.cat, r.variant].join(" ").toLowerCase();
       if(s.indexOf(kw) < 0) return false;
     }
     return true;
   });
-  if(SORT === 1) out.sort(function(a, b){ return Number(a.price || 0) - Number(b.price || 0); });
-  if(SORT === 2) out.sort(function(a, b){ return Number(b.price || 0) - Number(a.price || 0); });
+  if(SORT === 1) out.sort(function(a, b){ return saleOf(a) - saleOf(b); });
+  if(SORT === 2) out.sort(function(a, b){ return saleOf(b) - saleOf(a); });
   return out;
 }
 
@@ -733,17 +792,158 @@ function buildGroups(rows){
   });
   return order.map(function(k){ return map[k]; });
 }
-function findGroup(k){
-  for(var i = 0; i < GROUPS.length; i++){ if(GROUPS[i].key === k) return GROUPS[i]; }
-  return null;
+var GLOOK = {}, SUBMAP = {};
+function findGroup(k){ return GLOOK[k] || null; }
+/* ===== 柄图大卡：同 IP·柄图·品类 并一张卡；款 = 角色 + 款式后缀 ===== */
+function fmtVar(v){
+  v = String(v || "").trim();
+  if(!v) return "";
+  return /^\d+$/.test(v) ? "款" + v : v;      /* 纯数字 → 款1；其余（闭眼/近/签…）原样 */
+}
+/* 把角色栏拆成「角色 + 款式」；「xx标的60」这类是标价不是款式，先不拆 */
+function roleRaw(chara){
+  var s = String(chara || "").trim();
+  if(!s) return { role: "", varTxt: "" };
+  if(/标的$/.test(s)) return { role: s, varTxt: "" };
+  var m = s.match(/^(.{2,}?)[（(]([^（）()]{1,8})[）)]$/);
+  if(m) return { role: m[1].trim(), varTxt: m[2].trim() };
+  m = s.match(/^([^\d]{2,}?)(\d{1,2})$/);
+  if(m) return { role: m[1].trim(), varTxt: m[2].trim() };
+  return { role: s, varTxt: "" };
+}
+/* 台账填了「款式」(variant) 就以它为准，不再从角色栏结尾猜；
+   角色栏如果还留着旧后缀（山本武2），只把角色名剥出来，款还是用填的那个 */
+function roleParts(chara, variant){
+  var s = String(chara || "").trim();
+  var v = String(variant == null ? "" : variant).trim();
+  if(!s) return { role: "", varTxt: v };
+  if(v){
+    var pr = roleRaw(s);
+    return { role: pr.varTxt ? pr.role : s, varTxt: v };
+  }
+  return roleRaw(s);
+}
+function priceTxtOf(items){
+  var ps = [];
+  items.forEach(function(x){ var p = Number(x.price || 0); if(p > 0) ps.push(saleOf(x)); });
+  if(!ps.length) return "—";
+  var lo = Math.min.apply(null, ps), hi = Math.max.apply(null, ps);
+  return lo === hi ? money(lo) : money(lo) + "<small>起</small>";
+}
+/* 红价签：现价（起）；整组同一个折扣时，把原价划线跟在后面 */
+function ptagHtml(items){
+  var h = priceTxtOf(items), ds = [], os = [];
+  items.forEach(function(x){ var p = Number(x.price || 0); if(p > 0){ os.push(p); ds.push(hasDisc(x) ? discOf(x) : 0); } });
+  if(ds.length && ds[0] > 0 && ds.every(function(d){ return d === ds[0]; })){
+    var lo = Math.min.apply(null, os), hi = Math.max.apply(null, os);
+    h += '<del class="p-orig">' + money(lo) + (lo === hi ? "" : "<small>起</small>") + '</del>';
+  }
+  return h;
+}
+/* 清单/款式行里的一行价：现价 + 折标 + 原价划线（整组同折扣带原价；有折有不折只写「低至」） */
+function priceTxtHtml(items){
+  var sp = [], op = [], ds = [];
+  items.forEach(function(x){ var p = Number(x.price || 0); if(p > 0){ sp.push(saleOf(x)); op.push(p); ds.push(hasDisc(x) ? discOf(x) : 0); } });
+  if(!sp.length) return "—";
+  var lo = Math.min.apply(null, sp), hi = Math.max.apply(null, sp);
+  var h = lo === hi ? money(lo) : money(lo) + "<small>起</small>";
+  var anyD = ds.filter(function(d){ return d > 0; });
+  if(!anyD.length) return h;
+  var same = ds.length === items.length && ds.every(function(d){ return d === ds[0]; });
+  if(same){
+    var olo = Math.min.apply(null, op), ohi = Math.max.apply(null, op);
+    h += '<i class="d-tag">' + fmtDisc(ds[0]) + '折</i>' +
+         '<del class="p-orig">' + money(olo) + (olo === ohi ? "" : "起") + '</del>';
+  } else {
+    h += '<i class="d-tag">低至' + fmtDisc(Math.min.apply(null, anyD)) + '折</i>';
+  }
+  return h;
+}
+/* 单件行价：现价 + 折标 + 原价划线 */
+function priceLineHtml(it){
+  var h = money(saleOf(it));
+  if(!hasDisc(it)) return h;
+  return h + '<i class="d-tag">' + fmtDisc(discOf(it)) + '折</i><del class="p-orig">' + money(it.price) + '</del>';
+}
+function buildBigs(rows){
+  var map = {}, order = [];
+  rows.forEach(function(r){
+    var bk = [r.ip || "", r.motif || "", r.cat || ""].join("|");
+    if(!map[bk]){ map[bk] = { key: "B|" + bk, items: [], subs: [], smap: {} }; order.push(bk); }
+    var big = map[bk];
+    big.items.push(r);
+    var rp = roleParts(r.chara, r.variant);
+    var sk = "S|" + [r.ip || "", r.motif || "", rp.role, rp.varTxt, r.cat || ""].join("|");
+    var sub = big.smap[sk];
+    if(!sub){ sub = big.smap[sk] = { key: sk, role: rp.role, varTxt: rp.varTxt, items: [] }; big.subs.push(sub); }
+    sub.items.push(r);
+  });
+  return order.map(function(k){
+    var g = map[k], first = g.items[0];
+    g.ip = first.ip || ""; g.motif = first.motif || ""; g.cat = first.cat || "";
+    g.title = [g.ip, g.motif].filter(Boolean).join(" · ");
+    g.subs.forEach(function(sub){ sub.title = sub.role + (sub.varTxt ? " · " + fmtVar(sub.varTxt) : ""); });
+    g.subs.sort(function(a, b){
+      var d = b.items.length - a.items.length;               /* 件数多的款在前 */
+      if(d) return d;
+      var r = String(a.role).localeCompare(String(b.role), "zh");   /* 同一角色挨着：六道骸 1/2/3、山本武 1/2 */
+      if(r) return r;
+      return String(a.varTxt).localeCompare(String(b.varTxt), "zh", { numeric: true });
+    });
+    return g;
+  });
+}
+/* 大卡：封面 + 共 N 件 + 价格起 + 品类·M 款 + 「看 M 款 →」；款式不在卡上摊开，点进去看 */
+function bigCardHtml(g){
+  var first = g.items[0], img = imgUrl(first), subs = g.subs;
+  var metaBits = [];
+  if(g.cat) metaBits.push(g.cat);
+  metaBits.push(subs.length + " 款");
+  return '<article class="item is-set bset" data-big="' + esc(g.key) + '">' +
+    '<div class="shot">' +
+      '<span class="back" aria-hidden="true"></span>' +
+      '<div class="ph">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" data-fb="1">' : '') + noimgHtml(first.code) + '</div>' +
+      discStampHtml(g.items) +
+      '<span class="tape">共 ' + g.items.length + ' 件</span>' +
+      '<span class="ptag">' + ptagHtml(g.items) + '</span>' +
+    '</div>' +
+    '<h3 class="ttl">' + esc(g.ip || "未命名") + '</h3>' +
+    (g.motif ? '<p class="sub">' + esc(g.motif) + '</p>' : '') +
+    '<p class="meta"><span>' + esc(metaBits.join(" · ")) + '</span></p>' +
+    '<div class="row"><span class="stock">可单独购买</span>' +
+      '<button class="pick" type="button" data-big="' + esc(g.key) + '">看 ' + subs.length + ' 款 →</button></div>' +
+    '</article>';
+}
+/* 点进大卡：面板里按「角色 + 款式」逐行列全；单件行点开详情/可直接入选，多件行带返回看同款清单 */
+function openBig(big){
+  var n = big.items.length, m = big.subs.length;
+  var rows = big.subs.map(function(sub){
+    var single = sub.items.length === 1, it = sub.items[0], img = imgUrl(it);
+    var meta;
+    if(single){
+      meta = [it.code, gradeLabel(it.grade), it.cat].filter(Boolean).join(" · ");
+    } else {
+      var codes = sub.items.map(function(x){ return x.code; }).filter(Boolean);
+      meta = sub.items.length + " 件可选" + (sub.items[0].cat ? " · " + sub.items[0].cat : "");
+    }
+    return '<li class="gl gs"' + (single
+        ? ' data-k="' + esc(it.item_key) + '"'
+        : ' data-g="' + esc(sub.key) + '" data-bk="' + esc(big.key) + '"') + '>' +
+      '<div class="ci">' + (img ? '<img src="' + esc(img) + '" alt="" data-fb="1">' : '') + '</div>' +
+      '<div class="cm"><b><span>' + esc(sub.role || "未分角色") + '</span>' +
+        (sub.varTxt ? '<em class="vtag">' + esc(fmtVar(sub.varTxt)) + '</em>' : '') + '</b>' +
+        '<span>' + esc(meta) + '</span><em>' + priceTxtHtml(sub.items) + '</em></div>' +
+      (single
+        ? '<button class="gadd" type="button" data-add="' + esc(it.item_key) + '" aria-label="入选货单">入选</button>'
+        : '<button class="gadd" type="button" data-g="' + esc(sub.key) + '" data-bk="' + esc(big.key) + '">看 ' + sub.items.length + ' 件</button>') +
+      '</li>';
+  }).join("");
+  openSheet('<div class="sh-hd"><b>' + esc(big.title) + '</b><button class="x" data-close="1" aria-label="关闭">×</button></div>' +
+    '<div class="sh-body"><p class="bsum">共 ' + n + ' 件 · ' + m + ' 款 · 可单独购买，点一行看详情</p>' +
+    '<ul class="glist">' + rows + '</ul></div>', "group");
 }
 function groupCard(g){
   var first = g.items[0], img = imgUrl(first);
-  var ps = [];
-  g.items.forEach(function(x){ var p = Number(x.price || 0); if(p > 0) ps.push(p); });
-  var lo = ps.length ? Math.min.apply(null, ps) : 0;
-  var hi = ps.length ? Math.max.apply(null, ps) : 0;
-  var priceTxt = !ps.length ? "—" : (lo === hi ? money(lo) : money(lo) + '<small>起</small>');
   var metaBits = [];
   if(first.cat) metaBits.push(first.cat);
   var meta = '<p class="meta">' + (first.code ? '<b>' + esc(first.code) + '</b>' : '') +
@@ -752,24 +952,26 @@ function groupCard(g){
     '<div class="shot">' +
       '<span class="back" aria-hidden="true"></span>' +
       '<div class="ph">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" data-fb="1">' : '') + noimgHtml(first.code) + '</div>' +
+      discStampHtml(g.items) +
       '<span class="tape">共 ' + g.items.length + ' 件</span>' +
-      '<span class="ptag">' + priceTxt + '</span>' +
+      '<span class="ptag">' + ptagHtml(g.items) + '</span>' +
     '</div>' +
     titleHtml(first) + meta +
     '<div class="row"><span class="stock">可单独购买</span>' +
       '<button class="pick" type="button" data-g="' + esc(g.key) + '">看这 ' + g.items.length + ' 件 →</button></div>' +
     '</article>';
 }
-function openGroup(g){
+function openGroup(g, bk){
   var rows = g.items.map(function(it){
     var img = imgUrl(it);
     return '<li class="gl"><div class="ci">' + (img ? '<img src="' + esc(img) + '" alt="" data-fb="1">' : '') + '</div>' +
       '<div class="cm" data-k="' + esc(it.item_key) + '"><b>' + esc(it.code || "未编号") + '</b>' +
       '<span>' + esc([it.grade, it.cat].filter(Boolean).join(" · ")) + '</span>' +
-      '<em>' + money(it.price) + '</em></div>' +
+      '<em>' + priceLineHtml(it) + '</em></div>' +
       '<button class="gadd" data-add="' + esc(it.item_key) + '" aria-label="入选货单">入选</button></li>';
   }).join("");
-  openSheet('<div class="sh-hd"><b>' + esc(g.title) + ' · 同款 ' + g.items.length + ' 件</b><button class="x" data-close="1" aria-label="关闭">×</button></div>' +
+  var bkb = bk ? '<button class="sh-bk" type="button" data-backbig="' + esc(bk) + '" aria-label="返回全部款式">‹</button>' : '';
+  openSheet('<div class="sh-hd">' + bkb + '<b>' + esc(g.title) + ' · 同款 ' + g.items.length + ' 件</b><button class="x" data-close="1" aria-label="关闭">×</button></div>' +
     '<div class="sh-body"><p class="sh-note" style="margin:0 0 10px;text-align:left">点编号看详情</p><ul class="glist">' + rows + '</ul></div>', "group");
 }
 
@@ -835,7 +1037,8 @@ function cardHtml(r){
     '<div class="shot">' +
       '<div class="ph">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" data-fb="1">' : '') + noimgHtml(code) + '</div>' +
       stampsHtml(r) +
-      '<span class="ptag">' + money(r.price) + '</span>' +
+      (hasDisc(r) ? discStampHtml([r]) : "") +
+      '<span class="ptag">' + ptagHtml([r]) + '</span>' +
     '</div>' +
     titleHtml(r) + metaHtml(r) +
     '<div class="row"><span class="stock">' + stock + '</span>' + pick + '</div>' +
@@ -843,13 +1046,18 @@ function cardHtml(r){
 }
 function render(){
   var rows = filtered();
-  GROUPS = buildGroups(rows);
+  GROUPS = buildBigs(rows);
+  GLOOK = {};
+  GROUPS.forEach(function(g){
+    GLOOK[g.key] = g;
+    g.subs.forEach(function(sub){ GLOOK[sub.key] = sub; });
+  });
   var from = (PAGE - 1) * PAGE_N;
   var shown = GROUPS.slice(from, from + PAGE_N);
   $("cnt").innerHTML = (rows.length === ALL.length
       ? "共 <b>" + ALL.length + "</b> 件"
       : "筛出 <b>" + rows.length + "</b> 件") +
-    " · <b>" + GROUPS.length + "</b> 组";
+    " · <b>" + GROUPS.length + "</b> 张柄图卡";
   if(!rows.length){
     $("list").innerHTML = '<div class="state"><p class="st-t">' +
       (ALL.length ? "暂无符合条件的谷" : "陈列还空着") + '</p><p class="st-s">' +
@@ -858,7 +1066,11 @@ function render(){
     return;
   }
   var html = shown.map(function(g){
-    return g.items.length > 1 ? groupCard(g) : cardHtml(g.items[0]);
+    if(g.subs.length > 1) return bigCardHtml(g);            /* 同柄图多款 → 一张大卡（点进去看款） */
+    var pg = buildGroups(g.items);                           /* 单款多件 / 单件 → 原样 */
+    if(pg.length === 1 && pg[0].items.length > 1){ GLOOK[pg[0].key] = pg[0]; return groupCard(pg[0]); }
+    if(pg.length === 1) return cardHtml(pg[0].items[0]);
+    return bigCardHtml(g);
   }).join("");
   if(GROUPS.length > PAGE_N){
     var pages = Math.max(1, Math.ceil(GROUPS.length / PAGE_N));
@@ -1013,16 +1225,18 @@ function openDetail(key){
   var typeText = isMint ? "全新未拆" : (isMid ? "中古" : "");
   var flawText = r.flaws || (isMint ? "官瑕/厂瑕" : (isMid ? "中古品质" : "未标注"));
   var memo = String(r.memo || "").trim();
+  var dRate = discOf(r), dSale = saleOf(r);
   var pairs = [
     ["编号", r.code, 1], ["IP / 作品", r.ip], ["柄图", r.motif], ["角色", r.chara],
     ["品类", r.cat], ["类型", typeText], ["成色", g && g !== typeText ? g : ""], ["瑕疵", flawText],
+    (hasDisc(r) ? ["折扣", "原价 " + money(r.price) + " × " + fmtDisc(dRate) + " 折 = 现价 " + money(dSale), 0, "kv-disc"] : null),
     ["备注", memo || "—", 0, memo ? "kv-note" : "is-empty"],
     ["库存", Number(r.qty) > 1 ? r.qty + " 件" : "1 件"],
     ["状态", "现货"],
     ["邮费", r.free_ship ? "包邮" : "非偏远 ¥8 起"],
     ["上架日期", fmtDate(r.updated_at)]
   ];
-  var kv = pairs.filter(function(p){ return p[1]; }).map(function(p){
+  var kv = pairs.filter(function(p){ return p && p[1]; }).map(function(p){
     return "<dt>" + esc(p[0]) + "</dt><dd" + (p[2] ? ' data-copy="1"' : '') +
       (p[3] ? ' class="' + p[3] + '"' : '') + ">" + esc(p[1]) + "</dd>";
   }).join("");
@@ -1046,7 +1260,9 @@ function openDetail(key){
       '<div class="img-thumbs" id="shThumbs" hidden></div>' +
       '<h2 class="sh-t">' + esc(titleParts(r).main) + '</h2>' +
       (titleParts(r).sub ? '<p class="sh-sub">' + esc(titleParts(r).sub) + '</p>' : '') +
-      '<div class="sh-p">' + money(r.price) + '</div>' +
+      '<div class="sh-p">' + (hasDisc(r)
+        ? '<span class="sh-now">' + money(dSale) + '</span><i class="d-tag">' + fmtDisc(dRate) + '折</i><del class="sh-orig">' + money(r.price) + '</del>'
+        : money(r.price)) + '</div>' +
       '<dl class="kv">' + kv + '</dl>' +
       (!r.free_ship && CFG.shipNote ? '<details class="sh-fold"><summary>运费说明</summary><p class="sh-note">' + esc(CFG.shipNote) + '</p></details>' : '') +
       '<p class="sh-note">' + note + '</p>' +
@@ -1073,7 +1289,7 @@ function openCart(){
       var it = findItem(k), n = CART[k];
       return '<li><div class="ci">' + (imgUrl(it) ? '<img src="' + esc(imgUrl(it)) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '</div>' +
         '<div class="cm"><b>' + esc(it.title || it.code) + '</b><span>' + esc(it.code) + (it.cat ? " · " + esc(it.cat) : '') + '</span>' +
-        '<em>' + money(it.price) + '</em></div>' +
+        '<em>' + priceLineHtml(it) + '</em></div>' +
         '<div class="co"><button data-dec="' + esc(k) + '" aria-label="减少">−</button><i>' + n + '</i>' +
         '<button data-inc="' + esc(k) + '" aria-label="增加">+</button></div></li>';
     }).join("");
@@ -1198,8 +1414,14 @@ document.addEventListener("click", function(e){
   var add = t.closest("[data-add]");
   if(add){ addToCart(add.getAttribute("data-add")); return; }
 
+  var backB = t.closest ? t.closest("[data-backbig]") : null;
+  if(backB){ var bgg = findGroup(backB.getAttribute("data-backbig")); if(bgg) openBig(bgg); return; }
+
+  var bigEl = t.closest ? t.closest("[data-big]") : null;
+  if(bigEl){ var bg = findGroup(bigEl.getAttribute("data-big")); if(bg) openBig(bg); return; }
+
   var gEl = t.closest ? t.closest("[data-g]") : null;
-  if(gEl){ var gg = findGroup(gEl.getAttribute("data-g")); if(gg) openGroup(gg); return; }
+  if(gEl){ var gg = findGroup(gEl.getAttribute("data-g")); if(gg) openGroup(gg, gEl.getAttribute("data-bk") || ""); return; }
 
   var pg = t.closest("[data-pg]");
   if(pg){
