@@ -605,6 +605,7 @@ button.pill.tagbtn:focus-visible{outline:2px solid var(--brand);outline-offset:1
 .lot-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
 .pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.disc{background:#fae7e2;color:#a83f2c}
 .mini-btn{flex:none;width:auto;padding:0 14px;height:41px;border-radius:10px;border:1px solid var(--line);
   background:var(--bg);color:var(--brand);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer}
 .mini-btn:active{background:var(--brand-soft)}
@@ -1720,6 +1721,7 @@ input::placeholder,textarea::placeholder{color:#8AA3BA}
   background:var(--gold);box-shadow:0 0 0 1px #DDB84E;margin-right:5px;vertical-align:1px}
 .pill.ok,.pill.done{border-color:#BFE0D5!important;color:var(--ok)!important}
 .pill.bad{border-color:#F0C4D0!important;color:var(--bad)!important}
+.pill.disc{background:#fae7e2!important;border-color:#f0c4b8!important;color:#a83f2c!important}
 .pill.keep{color:var(--text)!important;border-color:#EFDDAE!important}
 .pill.lot{color:var(--sub)!important}
 .pill.pack{color:var(--sub)!important}
@@ -2372,6 +2374,10 @@ select,input{border-radius:var(--r-m)}
         <button class="tg" id="mkKeep" type="button" aria-label="这件是否自留" data-page-node-id="mkKeepTgX1"></button>
       </div>
       <div class="tip" data-page-node-id="mkKeepTipX1">自留不进上架包，不计在库成本与套价。</div>
+    </div>
+    <div class="f">
+      <div class="lbl">款式<em>可留空</em></div>
+      <input id="variant" placeholder="同一角色有多款时区分：款1、闭眼、暮色…" autocomplete="off">
     </div>
     <div class="f" data-page-node-id="VugdUtlMjtBPcj372KTcOA">
       <div class="lbl" data-page-node-id="Q8hImsffEQQmxFuBI6y9O2">备注</div>
@@ -3370,6 +3376,47 @@ function moneyC(n){
   var s = (Math.abs(v) % 1) ? Math.abs(v).toFixed(2) : String(Math.abs(v));
   return (v < 0 ? "-¥" : "¥") + s;
 }
+/* ---------- 折扣：it.discount 存「几折」（8.5 = 8.5 折）；现价 = 原价 × 折数 ÷ 10 ---------- */
+function discOf(it){
+  var d = Number(it && it.discount);
+  return (isFinite(d) && d > 0 && d < 10) ? d : 0;
+}
+function fmtDisc(d){
+  d = Math.round(Number(d || 0) * 100) / 100;
+  return String(d).replace(/\.?0+$/, "");
+}
+function saleOf(it){
+  var p = Number((it && it.price) || 0), d = discOf(it);
+  return (d && p > 0) ? r2(p * d / 10) : p;
+}
+/* 识别手填的折扣：8.5 / 8.5折 / 0.85 / 85% / 85 都算 8.5 折；10 或 100% 当不打折；留空清除 */
+function parseDisc(v){
+  var s = String(v == null ? "" : v).trim();
+  if(!s) return 0;
+  var pct = /[%％]/.test(s);
+  var n = parseFloat(s.replace(/[折%％\s]/g, ""));
+  if(!isFinite(n) || n <= 0) return NaN;
+  if(pct){
+    if(n > 100) return NaN;
+    if(n === 100) return 0;
+    n = n / 10;
+  }else if(n < 1){
+    n = n * 10;                 // 0.85 当 85%
+  }else if(n > 10){
+    if(n >= 100 || n % 1 !== 0) return NaN;   // 85 → 8.5 折
+    n = n / 10;
+  }
+  if(n >= 10) return (n === 10) ? 0 : NaN;
+  return Math.round(n * 100) / 100;
+}
+function discPillHtml(items){
+  var ds = [], n = 0;
+  (items || []).forEach(function(x){ n++; var d = discOf(x); if(d) ds.push(d); });
+  if(!ds.length) return "";
+  var same = ds.length === n && ds.every(function(d){ return d === ds[0]; });
+  var lo = Math.min.apply(null, ds);
+  return '<span class="pill sm disc" style="margin-left:5px">' + (same ? "" : "低至") + fmtDisc(lo) + '折</span>';
+}
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
 
@@ -4247,7 +4294,8 @@ function tickBase(){
 function pushRecords(code, x, charas, cust){
   var ip = ($("ip").value||"").trim(),
       motif = ($("motif").value||"").trim(),
-      note = ($("note").value||"").trim();
+      note = ($("note").value||"").trim(),
+      variant = ($("variant").value||"").trim();
   var now = tickBase(), codes = burstCodes(code, charas.length);
   var consign = x.consign, who = ownStamp();
   var keepNow = !!st.keep;        // 下面会把 st.keep 清掉，先记一份给卡片和提示用
@@ -4266,7 +4314,7 @@ function pushRecords(code, x, charas, cust){
       id: now + "_" + i + "_" + Math.random().toString(36).slice(2,5),
       by: who.by, byAddr: who.byAddr,      // 谁记的：别的账号登录时按这个筛
       code: codes[i], src: st.src, cust: cust,
-      ip: ip, motif: motif, chara: c, note: note,
+      ip: ip, motif: motif, chara: c, note: note, variant: variant || undefined,
       // 角色填了多个时记下关系：same 同一张图多人 / set 一套里的多件；单角色不写这个键
       charaKind: splitChara(c).length > 1 ? CHARA_REL : undefined,
       cat: st.cat, type: st.type, grade: gv, flt: pf.slice(),
@@ -4486,7 +4534,7 @@ function resetFormAll(){
   if($("qtyRow")) $("qtyRow").style.display = "";
   if($("qty")) $("qty").value = 1;
   if(typeof paintSetWrap === "function") paintSetWrap();
-  ["ip","motif","chara","note","cust","mkt","sell","settle","rate","actual"].forEach(function(id){
+  ["ip","motif","chara","variant","note","cust","mkt","sell","settle","rate","actual"].forEach(function(id){
     var el = $(id);
     if(el) el.value = "";
   });
@@ -4537,7 +4585,7 @@ function addSame(it, n){
       by: who.by, byAddr: who.byAddr,          // 谁再记的就算谁的
       code: codes[i], src: src, cust: it.cust || "",
       ip: it.ip || "", motif: it.motif || "", chara: it.chara || "",
-      note: it.note || "",
+      note: it.note || "", variant: it.variant || undefined,
       cat: it.cat, type: it.type || "used",
       grade: it.type === "mint" ? "" : (it.grade || "A"),
       flt: (it.flt || []).slice(),
@@ -6223,6 +6271,8 @@ function initLedger(){
     else if(act === "shop") toggleShop(it);
     else if(act === "xyurl") editXyUrl(it);
     else if(act === "note") editNote(it);
+    else if(act === "variant") editVariant(it);
+    else if(act === "discount") editDiscount(it);
     else if(act === "xy"){
       it.xy = !it.xy;
       afterEdit(it, it.xy ? "已标记上架" : "已取消上架");
@@ -6255,7 +6305,7 @@ var SHEET_PICK = null;
 // 从详情里改完一项，回到详情继续改，不用重新点开
 var SHEET_BACK = false;
 var SHEET_EDIT = {cust:1, motif:1, chara:1, cat:1, grade:1, type:1, flt:1,
-                  price:1, track:1, sold:1, note:1, xy:1, del:1, more:1, shipped:1,
+                  price:1, track:1, sold:1, note:1, variant:1, discount:1, xy:1, del:1, more:1, shipped:1,
                   keep:1, same:1,
                   settle:1, rate:1, settled:1, cost:1, members:1};
 // 上一层：子页点「取消」/ 按 Esc 时回去，没有就是 null（真的关掉）
@@ -6412,6 +6462,7 @@ function openSheet(it){
   var sub = [it.ip || "未填 IP", it.chara, it.motif, catName(it.cat)]
     .filter(function(x){ return !!x; }).join(" · ");
   var price = it.price > 0 ? it.price : 0;
+  var disc = discOf(it), sale = saleOf(it);
   var shipCost = shipCostOf(it);
   var settle = settleOf(it);                 // 已扣掉货主承担的那几笔
   var ownerCut = ownerBorneOf(it);
@@ -6469,7 +6520,8 @@ function openSheet(it){
         con ? (typeof it.rate === "number" && it.rate >= 0 ? "抽成 " + Math.round(it.rate * 100) + "%" : "")
             : (it.suggest > 0 ? "建议收货价 " + money0(it.suggest) : "")) +
       sumCell("售价", price > 0 ? money(price) : "未定价", "price",
-        sold ? "已售出" : (it.fs ? "包邮" : "")) +
+        sold ? "已售出" : [disc && price > 0 ? fmtDisc(disc) + "折 → " + money(sale) : "", it.fs ? "包邮" : ""]
+          .filter(Boolean).join(" · ")) +
       sumCell(con ? "毛利" : "净利", profit === null ? "—" : money(profit), "",
         profit === null ? "卖出后才有" : "",
         (profit !== null && profit < 0) ? "neg" : "") +
@@ -6510,6 +6562,7 @@ function openSheet(it){
     grp(
       row("柄图", it.motif || "未填", "motif", it.motif ? "" : "off") +
       row("角色", it.chara || "未填", "chara", it.chara ? "" : "off") +
+      row("款式", it.variant || "未填", "variant", it.variant ? "" : "off") +
       (function(){
         var l = sameOf(it);
         if(l.length < 2) return "";
@@ -6524,7 +6577,10 @@ function openSheet(it){
       row("瑕疵", (it.flt && it.flt.length) ? it.flt.join("、") : "无", "flt", it.flt && it.flt.length ? "warn" : "off") +
       row("类型", it.type === "mint" ? "全新未拆" : "中古", "type") +
       (selfBuy ? "" : row("客户", it.cust || "未填", selfOnlySource() ? "" : "cust", it.cust ? "" : "off")) +
-      row("备注", it.note || "空", "note", it.note ? "" : "off")
+      row("备注", it.note || "空", "note", it.note ? "" : "off") +
+      row("折扣", disc
+          ? (fmtDisc(disc) + " 折" + (sold ? "" : (price > 0 ? " · 现价 " + money(sale) : " · 还没定价")))
+          : "无", "discount", disc ? "" : "off")
     ) +
 
     '<div class="dt-gt">拍照与上架</div>' +
@@ -6850,8 +6906,10 @@ function xyText(it, o){
   }
   L.push(tplRender(CFG.tpl.itemStatus, {状态内容:mint ? "全新未拆，未使用，包装完整"
     : ("中古 " + lvl + " 级，" + (GRADE_DESC[lvl] || "有正常使用痕迹"))}));
+  var dRate = discOf(it), dPrice = saleOf(it);
   L.push(tplRender(CFG.tpl.itemPrice, {价格内容:it.price > 0
-    ? (money0(it.price) + (zp ? "，标价直拍" : "，先私聊确认再拍") +
+    ? ((dRate ? (moneyC(dPrice) + "（原价 " + moneyC(it.price) + "，" + fmtDisc(dRate) + " 折）") : money0(it.price)) +
+      (zp ? "，标价直拍" : "，先私聊确认再拍") +
       (fee ? "，含平台手续费" : ""))
     : "私聊报价"}));
 
@@ -7617,7 +7675,7 @@ function sameKey(it){
   if(!it) return "";
   var m = String(it.motif||"").trim(), c = String(it.chara||"").trim();
   if(!m && !c) return "";
-  return m.toUpperCase() + "\u0001" + c.toUpperCase();
+  return m.toUpperCase() + "\u0001" + c.toUpperCase() + "\u0001" + String(it.variant || "").trim().toUpperCase();
 }
 function sameOf(it){
   var k = sameKey(it);
@@ -8163,8 +8221,44 @@ function editNote(it){
     }
   });
 }
+function editVariant(it){
+  uiAsk({
+    title: "款式",
+    sub: it.code,
+    value: it.variant || "",
+    placeholder: "同角色多款的区分：款1、闭眼、暮色…留空则清除",
+    okText: "保存",
+    onOk: function(v){
+      it.variant = String(v||"").trim();
+      afterEdit(it, it.variant ? "款式已保存" : "款式已清除");
+    }
+  });
+}
+function editDiscount(it){
+  var had = discOf(it);
+  uiAsk({
+    title: "折扣",
+    sub: it.code,
+    value: had ? fmtDisc(had) : "",
+    placeholder: "几折，如 8.5；留空恢复原价",
+    hint: "小卖部按「原价 × 折扣 = 现价」显示：8.5 折 = 85%，填 8.5 / 0.85 / 85% 都行。",
+    okText: "保存",
+    onOk: function(v){
+      var nd = parseDisc(v);
+      if(isNaN(nd)){
+        toast("折扣没认出来：填 1–10 之间（如 8.5 折），或 85%；留空恢复原价");
+        return;
+      }
+      if(nd) it.discount = nd; else delete it.discount;
+      var sale = saleOf(it);
+      afterEdit(it, nd
+        ? (it.price > 0 ? "折扣已记：" + fmtDisc(nd) + " 折 → 现价 " + moneyC(sale) : "折扣已记：" + fmtDisc(nd) + " 折（还没定价）")
+        : (had ? "折扣已清除，恢复原价" : "本来就是原价"));
+    }
+  });
+}
 
-/* ---------- 店铺上架：只把公开字段写进 guci_shop，成本/客户/备注不出后台 ---------- */
+/* ---------- 店铺上架：只把公开字段写进 guci_shop，成本/客户不出后台（备注、款式会同步到商品详情） ---------- */
 function shopTitleOf(it){
   return [it.ip, it.motif, it.chara].filter(Boolean).join("·") || it.code || "";
 }
@@ -8182,6 +8276,8 @@ function shopRowOf(it, state){
     qty: Number(it.qty || 1),
     state: state || (String(it.status || "") === "已售出" ? "sold" : "listed"),
     memo: it.note || null,
+    variant: it.variant || null,
+    discount: discOf(it) || null,
     xy_url: it.xyUrl || null,
     xy: !!it.xy,
     flaws: (it.flt && it.flt.length) ? it.flt.join("、") : null,
@@ -8204,6 +8300,8 @@ function shopPatchOf(it){
     price: Number(it.price || 0),
     qty: Number(it.qty || 1),
     memo: it.note || null,
+    variant: it.variant || null,
+    discount: discOf(it) || null,
     xy_url: it.xyUrl || null,
     xy: !!it.xy,
     flaws: (it.flt && it.flt.length) ? it.flt.join("、") : null,
@@ -8211,12 +8309,43 @@ function shopPatchOf(it){
     updated_at: new Date().toISOString()
   };
 }
+/* guci_shop 还没加 variant / discount 列时（Supabase 还没跑 alter table）：报错里认出来，
+   去掉这个键重试一次，别因为一个可选字段把整次上架 / 同步 / 改折扣都拖失败。列加好之后会自动带上。 */
+function colMissing(err, col){
+  var m = String((err && (err.message || err)) || "");
+  return new RegExp(col, "i").test(m) && /column|42703|does not exist|PGRST204/i.test(m);
+}
+function dropMissingCol(row, err){
+  if(("variant" in row) && colMissing(err, "variant")) return "variant";
+  if(("discount" in row) && colMissing(err, "discount")) return "discount";
+  return "";
+}
+function shopUpsertRow(it, state, cb){
+  var db = CL.client.database;
+  function run(row){
+    db.from("guci_shop").upsert(row).then(function(r){
+      if(r && r.error){
+        var mc = dropMissingCol(row, r.error);
+        if(mc){ var r2 = {}; for(var k in row){ if(k !== mc) r2[k] = row[k]; } run(r2); return; }
+      }
+      cb && cb(r || {});
+    });
+  }
+  run(shopRowOf(it, state));
+}
 function shopPatchByCode(it, cb){
   var db = CL.client.database;
-  db.from("guci_shop").update(shopPatchOf(it)).eq("code", it.code || "").select("code").then(function(r){
-    if(r && r.error){ cb && cb(r.error, 0); return; }
-    cb && cb(null, (r && r.data && r.data.length) || 0);
-  });
+  function run(row){
+    db.from("guci_shop").update(row).eq("code", it.code || "").select("code").then(function(r){
+      if(r && r.error){
+        var mc = dropMissingCol(row, r.error);
+        if(mc){ var r2 = {}; for(var k in row){ if(k !== mc) r2[k] = row[k]; } run(r2); return; }
+        cb && cb(r.error, 0); return;
+      }
+      cb && cb(null, (r && r.data && r.data.length) || 0);
+    });
+  }
+  run(shopPatchOf(it));
 }
 function shopPushPatch(it, quiet){
   if(!it) return;
@@ -8293,8 +8422,7 @@ function shopPullState(){
 }
 function shopSet(it, state, quiet){
   if(!CL.on || !CL.client || !CL.client.database){ if(!quiet) toast("登录后才能上架到陈列"); return; }
-  var db = CL.client.database;
-  db.from("guci_shop").upsert(shopRowOf(it, state)).then(function(r){
+  shopUpsertRow(it, state, function(r){
     if(r.error){
       var m = String(r.error.message || "");
       toast(/PGRST|does not exist|relation/i.test(m) ? "店铺表还没建，先跑建表脚本" : "店铺没更新成功，稍后再试");
@@ -8590,7 +8718,7 @@ function renderUnbatchSheet(cand, picked){
   };
 }
 function shopBatchOff(list){
-  var db = CL.client.database, total = list.length, done = 0, fail = 0, queue = list.slice();
+  var total = list.length, done = 0, fail = 0, queue = list.slice();
   toast("开始下架 " + total + " 件…");
   function step(){
     if(!queue.length){
@@ -8599,7 +8727,7 @@ function shopBatchOff(list){
       return;
     }
     var it = queue.shift();
-    db.from("guci_shop").upsert(shopRowOf(it, "hidden")).then(function(r){
+    shopUpsertRow(it, "hidden", function(r){
       if(r && r.error) fail++;
       else { it.shopOn = false; done++; }
       save();
@@ -9124,7 +9252,7 @@ function shopSyncXy(){
     return it.shopOn && it.xy && String(it.status || "") !== "已售出";
   });
   if(!list.length){ toast("没有已上架到平台的件"); return; }
-  var db = CL.client.database, total = list.length, done = 0, fail = 0, q = list.slice();
+  var total = list.length, done = 0, fail = 0, q = list.slice();
   toast("开始同步 " + total + " 件…");
   function step(){
     if(!q.length){
@@ -9133,7 +9261,7 @@ function shopSyncXy(){
       return;
     }
     var it = q.shift();
-    db.from("guci_shop").upsert(shopRowOf(it, "listed")).then(function(r){
+    shopUpsertRow(it, "listed", function(r){
       if(r && r.error) fail++; else done++;
       toast("正在同步 " + (done + fail) + " / " + total);
       step();
@@ -9142,7 +9270,7 @@ function shopSyncXy(){
   step();
 }
 function shopBatchSet(list){
-  var db = CL.client.database, total = list.length, done = 0, fail = 0, queue = list.slice();
+  var total = list.length, done = 0, fail = 0, queue = list.slice();
   toast("开始上架 " + total + " 件…");
   function step(){
     if(!queue.length){
@@ -9151,7 +9279,7 @@ function shopBatchSet(list){
       return;
     }
     var it = queue.shift();
-    db.from("guci_shop").upsert(shopRowOf(it, "listed")).then(function(r){
+    shopUpsertRow(it, "listed", function(r){
       if(r && r.error) fail++;
       else { it.shopOn = true; done++; }
       save();
@@ -9613,7 +9741,7 @@ var TOK_SPLIT = /[\s\/\\|｜·・,，、;；:：()（）\[\]【】<>《》×&+\-
 // 状态、成色、来源、是否包邮这些是程序生成的描述，也塞进首字母里会撞词：
 // 搜「yd」(冴岛) 会连带命中「已定价」，搜「tz」会命中「在库」之类。
 function pySrc(i){
-  return [i.code, i.cust, i.ip, i.chara, i.motif, i.note, membersAll(i)].join(" ").toLowerCase();
+  return [i.code, i.cust, i.ip, i.chara, i.variant, i.motif, i.note, membersAll(i)].join(" ").toLowerCase();
 }
 // 一条记录的可搜索面：原文（全字段）+ 首字母（只含你填的）
 function hayPack(i){
@@ -9661,7 +9789,8 @@ function ledgerKws(){
 
 function haystack(i){
   var src = srcOf(i), selfBuy = src === "self";
-  return [i.code, i.cust, i.ip, i.chara, i.motif, i.note, i.status, catName(i.cat),
+  return [i.code, i.cust, i.ip, i.chara, i.variant, i.motif, i.note, i.status, catName(i.cat),
+          discOf(i) ? "折扣 打折 " + fmtDisc(discOf(i)) + "折" : "",
           membersAll(i),                 // 套组里每一款的柄图和角色都能搜到
           i.type === "mint" ? "全新未拆 未拆" : "中古",
           i.grade ? "中古 " + i.grade : "",
@@ -9949,6 +10078,7 @@ function foldKeyOf(i){
     isPending(i) ? 1 : 0, isUnsettled(i) ? 1 : 0, (con && sold && i.settled) ? 1 : 0,
     lotOfItem(i.id) ? 1 : 0,
     String(i.ip || ""), String(i.chara || ""), String(i.charaKind || ""), String(i.motif || ""),
+    String(i.variant || ""),
     String(i.cat || ""), i.type === "mint" ? "m" : ("g" + String(i.grade || "")),
     String(i.note || ""), r2(settleOf(i)), i.price || 0,
     (sold && i.price > 0) ? r2(netOf(i)) : "", String(membersWire(i) || "")
@@ -10026,6 +10156,8 @@ function ledgerFoldHtml(blk, kws){
         (i.chara ? " · " + hl(i.chara, kws) : "") +
         (i.charaKind && splitChara(i.chara).length > 1
           ? '<span class="pill sm gray" style="margin-left:5px">' + (i.charaKind === "set" ? "一套多件" : "同图多人") + '</span>' : "") +
+        (i.variant ? '<span class="pill sm gray" style="margin-left:5px">' + hl(i.variant, kws) + '</span>' : "") +
+        discPillHtml(blk.items) +
         (i.motif ? " · " + hl(i.motif, kws) : "") +
         (catName(i.cat) ? " · " + esc(catName(i.cat)) : "") +
         " · " + typeTxt + '</div>' +
@@ -10093,6 +10225,8 @@ function ledgerRowHtml(i, kws){
         (i.chara ? " · " + hl(i.chara, kws) : "") +
         (i.charaKind && splitChara(i.chara).length > 1
           ? '<span class="pill sm gray" style="margin-left:5px">' + (i.charaKind === "set" ? "一套多件" : "同图多人") + '</span>' : "") +
+        (i.variant ? '<span class="pill sm gray" style="margin-left:5px">' + hl(i.variant, kws) + '</span>' : "") +
+        discPillHtml([i]) +
         (i.motif ? " · " + hl(i.motif, kws) : "") +
         (catName(i.cat) ? " · " + esc(catName(i.cat)) : "") +
         " · " + typeTxt + '</div>' +
@@ -10496,7 +10630,10 @@ var CSV_COLS = [
   {k:"lotf",   n:"上次流拍价", g:"拍卖"},
   {k:"settle", n:"结算价",     g:"寄售结算"},
   {k:"rate",   n:"抽成比例",   g:"寄售结算"},
-  {k:"settled",n:"是否已结算", g:"寄售结算"}
+  {k:"settled",n:"是否已结算", g:"寄售结算"},
+  // 末尾追加（2026-12-28）：不挪前面的列位，老存档导入不受影响
+  {k:"variant",n:"款式",     g:"件本身"},
+  {k:"discount",n:"折扣",     g:"价格"}
 ];
 var CSV_ORDER = CSV_COLS.map(function(c){ return c.k; });
 
@@ -10520,7 +10657,8 @@ function buildCSV(list, keys){
     // 一行里每个可导字段都算出来，再按勾选的列挑；不用勾的算一次也不贵
     var v = {
       code: i.code, src: SRC_NAME[srcOf(i)], cust: q(i.cust||""), ip: q(i.ip),
-      motif: q(i.motif), chara: q(i.chara),
+      motif: q(i.motif), chara: q(i.chara), variant: q(i.variant || ""),
+      discount: discOf(i) ? fmtDisc(discOf(i)) : "",
       ckind: (i.charaKind && splitChara(i.chara).length > 1)
               ? (i.charaKind === "set" ? "一套多件" : "同图多人") : "",
       cat: catName(i.cat) || "吧唧",
@@ -11772,7 +11910,8 @@ function buildItems(head, data, allowAutoCode){
       iIp = col("IP", 1), iMo = col("柄图", 2), iCh = col("角色", -1),
       iCkind = col("角色关系", -1), iType = col("类型", -1),
       iCat = col("品类", -1), iFlt = col("瑕疵", -1), iGrade = col("成色", -1),
-      iNote = col("备注", -1), iMb = col("内含", -1),
+      iNote = col("备注", -1), iMb = col("内含", -1), iVariant = col("款式", -1),
+      iDisc = col("折扣", -1),
       iCost = col("成本", 3), iPrice = col("售价", 4),
       iStat = col("状态", 5), iXy = col("闲鱼", -1), iFs = col("包邮", -1),
       iSettle = col("结算价", -1), iRate = col("抽成比例", -1), iSettled = col("是否已结算", -1),
@@ -11867,7 +12006,12 @@ function buildItems(head, data, allowAutoCode){
         var m = /([SABCD])/i.exec(cellAt(c, iGrade));
         return m ? m[1].toUpperCase() : "";
       })(),
-      note: cellAt(c, iNote),
+      note: cellAt(c, iNote), variant: iVariant >= 0 ? (cellAt(c, iVariant).trim() || undefined) : undefined,
+      discount: (function(){
+        if(iDisc < 0) return undefined;
+        var dv = parseDisc(cellAt(c, iDisc));
+        return (isFinite(dv) && dv > 0) ? dv : undefined;
+      })(),
       // 套组的「内含」列：一把柄图-角色 ×张数 还原成清单；开头〔每件Xg〕是每件估重
       members: iMb >= 0 ? membersFromText(cellAt(c, iMb)) : [],
       wUnit: (iMb >= 0 && unitFromText(cellAt(c, iMb)) > 0) ? unitFromText(cellAt(c, iMb)) : undefined,
