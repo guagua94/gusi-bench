@@ -800,11 +800,11 @@ function fmtVar(v){
   if(!v) return "";
   return /^\d+$/.test(v) ? "款" + v : v;      /* 纯数字 → 款1；其余（闭眼/近/签…）原样 */
 }
-/* 把角色栏拆成「角色 + 款式」；「xx标的60」这类是标价不是款式，先不拆 */
+/* 把角色栏拆成「角色 + 款式」；「xx标的60」原样保留，由 roleParts 在显式填了款式后再剥 */
 function roleRaw(chara){
   var s = String(chara || "").trim();
   if(!s) return { role: "", varTxt: "" };
-  if(/标的$/.test(s)) return { role: s, varTxt: "" };
+  if(/标的\d*$/.test(s)) return { role: s, varTxt: "" };
   var m = s.match(/^(.{2,}?)[（(]([^（）()]{1,8})[）)]$/);
   if(m) return { role: m[1].trim(), varTxt: m[2].trim() };
   m = s.match(/^([^\d]{2,}?)(\d{1,2})$/);
@@ -812,12 +812,14 @@ function roleRaw(chara){
   return { role: s, varTxt: "" };
 }
 /* 台账填了「款式」(variant) 就以它为准，不再从角色栏结尾猜；
-   角色栏如果还留着旧后缀（山本武2），只把角色名剥出来，款还是用填的那个 */
+   角色栏如果还留着旧后缀（山本武2、万圣节标的60），只把角色名剥出来，款还是用填的那个 */
 function roleParts(chara, variant){
   var s = String(chara || "").trim();
   var v = String(variant == null ? "" : variant).trim();
   if(!s) return { role: "", varTxt: v };
   if(v){
+    var bm = s.match(/^(.{2,})标的\d+$/);
+    if(bm) return { role: bm[1].trim(), varTxt: v };
     var pr = roleRaw(s);
     return { role: pr.varTxt ? pr.role : s, varTxt: v };
   }
