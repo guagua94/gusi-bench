@@ -3504,6 +3504,7 @@ function load(){
   });
   // 删过的件不许复活：云端/缓存里再有，就地清掉（id 齐了之后才认得出是哪条）
   var droppedDels = dropDeleted(s);
+  syncSeqFromItems(s);   // 首次打开旧缓存：用现存编号建起已发号水位
   if(changed || droppedConsign || droppedDels || dropDeleted.purged){ try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){} }
   return s;
 }
@@ -3513,6 +3514,7 @@ function save(){
   saveT = setTimeout(function(){
     try{
       S.meta = S.meta || {};
+      syncSeqFromItems();
       S.meta.savedAt = Date.now();
       localStorage.setItem(KEY, JSON.stringify(S));
       localStorage.setItem(KEY + "_at", String(S.meta.savedAt));   // 单独留一条心跳，主键坏了也知道最后存过
@@ -3525,6 +3527,7 @@ function save(){
 function saveNow(){
   clearTimeout(saveT);
   S.meta = S.meta || {};
+  syncSeqFromItems();
   S.meta.savedAt = Date.now();
   try{
     localStorage.setItem(KEY, JSON.stringify(S));
@@ -5390,10 +5393,35 @@ function parseCode(c){
 
 function normCust(s){ return String(s||"").trim().replace(/\s+/g,"").toUpperCase(); }
 
+// 已发号水位：编号发出去就记下来，删掉也不放回池子里。
+// 否则删掉最大号（比如 G1034）后下一件又发 G1034，旧号在聊天/货单/标签上会串到新件。
+function seqKeyOf(prefix, cust){
+  if(prefix === "谷饲G") return "谷饲G";
+  return (cust ? normCust(cust) + "-" : "-") + prefix;
+}
+function noteSeq(code, meta){
+  var s = String(code||"").trim().toUpperCase(), m, key, n;
+  if(!s) return false;
+  meta = meta || S.meta;
+  if(!meta) return false;
+  if((m = /^谷饲G(\d+)$/.exec(s))){ key = "谷饲G"; n = parseInt(m[1],10); }
+  else if((m = /^(.*)-(GS|JS)(\d+)$/.exec(s))){ key = normCust(m[1]) + "-" + m[2]; n = parseInt(m[3],10); }
+  else if((m = /^(GS|JS)(\d+)$/.exec(s))){ key = "-" + m[1]; n = parseInt(m[2],10); }
+  else return false;
+  meta.seq = meta.seq || {};
+  if(!(meta.seq[key] > n)){ meta.seq[key] = n; return true; }
+  return false;
+}
+function syncSeqFromItems(s){
+  var o = s || S;
+  if(!o || !o.meta) return;
+  (o.items || []).forEach(function(i){ noteSeq(i && i.code, o.meta); });
+}
 // 回收 GS / 寄售 JS：都按客户各数各的（小林-GS001 永远是小林的第一件）；
-// 自购 谷饲G 全局流水
+// 自购 谷饲G 全局流水；发号取「现存最大号」与「已发水位」的较大值 +1
 function nextSeq(prefix, cust){
-  var max = 0, want = normCust(cust), perCust = prefix !== "谷饲G";
+  var w = (S.meta && S.meta.seq && S.meta.seq[seqKeyOf(prefix, cust)]) || 0;
+  var max = w, want = normCust(cust), perCust = prefix !== "谷饲G";
   S.items.forEach(function(i){
     var n = null;
     if(perCust){
@@ -9312,6 +9340,7 @@ function delItem(id){
     danger: true,
     onOk: function(){
       var key = it ? itemKey(it) : String(id || "");
+      noteSeq(it && it.code);   // 删前记住这个号，之后新录不复用
       S.items = S.items.filter(function(x){ return x.id !== id; });
       // 记个墓碑：万一下一秒就刷新，云端那份也认得出「这条是删过的」
       S.meta = S.meta || {};
@@ -15336,11 +15365,20 @@ function applyPull(rows, metaRow, first){
         S.meta.dels = u;
         return;
       }
+      if(k === "seq"){
+        // 已发号水位取并集最大值：任一端发过的大号都要留住，不回退
+        var sa = S.meta.seq || {}, sb = d.meta.seq || {}, su = {};
+        Object.keys(sa).forEach(function(x){ su[x] = sa[x]; });
+        Object.keys(sb).forEach(function(x){ if(!(su[x] >= sb[x])) su[x] = sb[x]; });
+        S.meta.seq = su;
+        return;
+      }
       S.meta[k] = d.meta[k];
     });
     if(d.cfg) S.cfg = d.cfg;
     CL.metaId = metaRow.id;
   }
+  syncSeqFromItems();
   var claimed = claimOwner();      // 老数据没有主人：这次登录的账号认领，之后它就是管理员
   catsSync();                      // 云上可能带着这个账号加过的品类，选项跟着更新
   applyCfg();
