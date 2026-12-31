@@ -3529,6 +3529,10 @@ function load(){
   s.items.forEach(function(i){
     if(i.cat === "badge_hot"){ i.cat = "badge"; changed = true; }
   });
+  // IP「蓝色监狱（蓝锁）」统一为「蓝色监狱」，老缓存跟着迁
+  s.items.forEach(function(i){
+    if(i.ip === "蓝色监狱（蓝锁）"){ i.ip = "蓝色监狱"; changed = true; }
+  });
   // 云同步按 id 认件，老数据没 id 的补一个并存回去，不然每次打开都当成新件
   s.items.forEach(function(i, k){
     if(!i.id){ i.id = "l" + (i.t || 0) + "_" + k + "_" + Math.random().toString(36).slice(2, 7); changed = true; }
