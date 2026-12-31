@@ -183,7 +183,14 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
   background:transparent;text-align:right;font-size:15px}
 .uin em{font-style:normal;font-size:12.5px;color:var(--sub);flex:none}
 .uin input:focus{border-color:transparent}
-/* 三项费用的承担方：一行一项，按钮比普通 seg 小一号，手机也不挤 */
+/* 寄售结算摘要：按件/抽成自动算 */
+.consign-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.consign-box>div{padding:10px 12px;background:var(--brand-soft);border-radius:var(--r-m)}
+.consign-box .ck{font-size:11.5px;color:var(--sub);letter-spacing:.03em}
+.consign-box .cv{font-family:var(--f-num);font-size:20px;font-weight:700;line-height:1.25;margin-top:2px}
+.consign-box .cv small{font-size:11.5px;font-weight:500;color:var(--sub);margin-left:4px}
+.consign-box .crule{grid-column:1/-1;padding:0 2px;font-size:11.5px;line-height:1.6;color:var(--sub);background:transparent}
+/* 费用的承担方：按钮比普通 seg 小一号，手机也不挤 */
 .bear{margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .bear-r{display:flex;align-items:center;gap:8px}
 .bear-r>span{flex:0 0 48px;font-size:11.5px;color:var(--sub);letter-spacing:.03em}
@@ -2287,31 +2294,18 @@ select,input{border-radius:var(--r-m)}
       <div class="tip" id="custTip" style="display:none" data-page-node-id="custTipX1"></div>
     </div>
     <div class="f" id="settleWrap" style="display:none" data-page-node-id="settleWrapX1">
-      <div class="lbl lbl-row" data-page-node-id="settleLblX1"><span id="settleLblTxt" data-page-node-id="settleLblTxtX1">结算价</span><button class="lk" id="rateBtn" type="button" data-page-node-id="rateBtnX1">按抽成算</button></div>
-      <div class="row" style="gap:8px" data-page-node-id="settleRowX1">
-        <input type="number" id="settle" inputmode="decimal" placeholder="结算金额" autocomplete="off" data-page-node-id="settleInX1">
-        <label class="uin" data-page-node-id="rateUinX1"><input type="number" id="rate" inputmode="decimal" placeholder="抽成" autocomplete="off" data-page-node-id="rateInX1"><em>%</em></label>
-      </div>
-      <div class="tip" id="settleTip" data-page-node-id="settleTipX1">卖掉才结算。可直接填金额，或填比例自动算。</div>
-      <!-- 三项费用各自归谁：我出=从毛利扣；货主出=从给他的结算款里扣；买家出=售价不动也不扣我 -->
+      <div class="lbl lbl-row" data-page-node-id="settleLblX1"><span id="settleLblTxt" data-page-node-id="settleLblTxtX1">寄售结算</span><button class="lk" id="rateBtn" type="button" style="display:none" data-page-node-id="rateBtnX1">按抽成算</button></div>
+      <div class="consign-box" id="consignBox"></div>
+      <input type="hidden" id="settle" data-page-node-id="settleInX1">
+      <input type="hidden" id="rate" data-page-node-id="rateInX1">
+      <!-- 邮费二选：货主承担从给他的结算款里扣；我承担不动结算款 -->
       <div class="bear" id="bearBox" data-page-node-id="bearBoxX1">
-        <div class="bear-r"><span>手续费</span><div class="seg tight" data-bear="fee">
-          <button type="button" data-b="me" class="on">我出</button>
-          <button type="button" data-b="owner">货主</button>
-          <button type="button" data-b="buyer">买家</button>
-        </div></div>
         <div class="bear-r"><span>邮费</span><div class="seg tight" data-bear="ship">
-          <button type="button" data-b="me" class="on">我出</button>
-          <button type="button" data-b="owner">货主</button>
-          <button type="button" data-b="buyer">买家</button>
+          <button type="button" data-b="owner">货主承担</button>
+          <button type="button" data-b="me" class="on">我承担</button>
         </div></div>
-        <div class="bear-r"><span>打包费</span><div class="seg tight" data-bear="pack">
-          <button type="button" data-b="me" class="on">我出</button>
-          <button type="button" data-b="owner">货主</button>
-          <button type="button" data-b="buyer">买家</button>
-        </div></div>
-        <div class="tip" style="margin-top:2px">货主承担从结算价扣，买家承担不动售价。</div>
       </div>
+      <div class="tip" id="settleTip" data-page-node-id="settleTipX1">寄售费按规则自动算；货主承担邮费时，从给货主的钱里扣 ¥8。</div>
     </div>
     <div class="f" data-page-node-id="9KqxCWgdMOMZcX4UE3KYR0">
       <div class="lbl" data-page-node-id="0VrWJF8gHXfIJpdPpzNh9F">商品编号</div>
@@ -3067,9 +3061,29 @@ function bearOf(it, k){
   return (b === "owner" || b === "buyer") ? b : "me";
 }
 function feeAmtOf(it){ return r2((it.price || 0) * P.fee); }
+/* ---------- 寄售新规则（2026-12-31） ----------
+   单件卖价 ≤ 50 且本批 ≤ 3 件：按件 ¥8/件；其余：卖价 × 15% 抽成。
+   寄售费不低于「卖价×1.6% + 打包费 + 人工」，必然高于 1.6%+打包费，保证有得赚。
+   邮费二选：货主承担 → 给货主 = 卖价 − 寄售费 − 邮费；我承担 → 给货主 = 卖价 − 寄售费。
+   新录入写 cRule:2；老寄售件不带这个键，继续沿用旧 rate / bear 口径，历史账不动。 */
+var CONSIGN_RULE = {priceCap:50, qtyCap:3, perItem:8, rate:0.15, floorRate:0.016, ship:8};
+function isNewConsign(it){ return !!(it && it.cRule === 2); }
+function consignFloorOf(price){ return r2((price || 0) * CONSIGN_RULE.floorRate + P.material + P.labor); }
+function consignModeOf(price, qty){
+  var q = Math.max(1, Number(qty) || 1);
+  return (price <= CONSIGN_RULE.priceCap && q <= CONSIGN_RULE.qtyCap) ? "byItem" : "byRate";
+}
+function consignFeeOf(price, qty){
+  if(!(price > 0)) return 0;
+  var raw = consignModeOf(price, qty) === "byItem"
+    ? CONSIGN_RULE.perItem : price * CONSIGN_RULE.rate;
+  return r2(Math.max(raw, consignFloorOf(price)));
+}
+function consignBaseOf(price, qty){ return r2(Math.max(0, (price || 0) - consignFeeOf(price, qty))); }
 // 货主承担、要从结算款里扣掉的（自购/回收没有货主，恒 0）
 function ownerBorneOf(it){
   if(!isConsign(it)) return 0;
+  if(isNewConsign(it)) return bearOf(it, "ship") === "owner" ? CONSIGN_RULE.ship : 0;
   var s = 0;
   if(bearOf(it, "fee") === "owner")  s += feeAmtOf(it);
   if(bearOf(it, "ship") === "owner") s += shipCostOf(it);
@@ -3087,19 +3101,23 @@ function settleOf(it){
   var base = settleBaseOf(it), cut = ownerBorneOf(it);
   return cut > 0 ? r2(Math.max(0, base - cut)) : base;
 }
-// 一件的净利：售价 − 手续费（平台永远先从货款扣）− 给出去的（结算价或成本）
-// − 我承担的邮费/包材 − 人工；买家承担手续费时，平台从买家收，等于补回我。
+// 一件的净利：寄售新规则下手续费/打包/人工已含在寄售费里，只另扣我承担的邮费
 function netOf(it){
   var price = (it && it.price) || 0;
   if(!(price > 0)) return null;
   var con = isConsign(it);
+  if(con && isNewConsign(it)){
+    var fee = r2(Math.max(0, price - settleBaseOf(it)));   // 按录入时实际扣的寄售费算，不依赖批次件数
+    var mineShip = (bearOf(it, "ship") !== "owner" && it.fs) ? P.shipping : 0;
+    return r2(fee - consignFloorOf(price) - mineShip);
+  }
   var cost = con ? settleOf(it) : (it.cost || 0);
-  var fee = feeAmtOf(it);
+  var fee2 = feeAmtOf(it);
   var mine = 0;
   if(bearOf(it, "ship") === "me") mine += shipCostOf(it);
   if(bearOf(it, "pack") === "me") mine += packCostOf(it);
-  var back = (bearOf(it, "fee") === "buyer") ? fee : 0;
-  return r2(price - fee - cost - mine - P.labor + back);
+  var back = (bearOf(it, "fee") === "buyer") ? fee2 : 0;
+  return r2(price - fee2 - cost - mine - P.labor + back);
 }
 function custRateOf(cust){
   var m = (S.meta && S.meta.custRate) || {};
@@ -3556,15 +3574,23 @@ function compute(o){
   var meShip = (bear.ship || "me") === "me" ? shipFull : 0;
   var mePack = (bear.pack || "me") === "me" ? packFull : 0;
   var mineOps = r2(mePack + P.labor + meShip);
-  // 寄售：不用「收多少」，要的是「给客人多少」。手填优先，否则按抽成比例算
+  // 寄售：新规则按件/抽成自动算寄售费；老件沿用原手填或抽成口径
   var consign = o.src === "sale";
-  var settleBase = 0;
+  var isNew = consign && o.cRule === 2;
+  var settleBase = 0, cFee = 0;
   if(consign){
-    settleBase = (o.settle && o.settle > 0) ? r2(o.settle) : settleByRate(sell, o.rate);
+    if(isNew){
+      cFee = consignFeeOf(sell, o.qty);
+      settleBase = r2(Math.max(0, sell - cFee));
+    } else {
+      settleBase = (o.settle && o.settle > 0) ? r2(o.settle) : settleByRate(sell, o.rate);
+    }
   }
   var ownerCut = consign
-    ? r2(((bear.fee === "owner") ? fee : 0) + ((bear.ship === "owner") ? shipFull : 0) +
-         ((bear.pack === "owner") ? packFull : 0))
+    ? (isNew
+        ? ((bear.ship === "owner") ? CONSIGN_RULE.ship : 0)
+        : r2(((bear.fee === "owner") ? fee : 0) + ((bear.ship === "owner") ? shipFull : 0) +
+             ((bear.pack === "owner") ? packFull : 0)))
     : 0;
   var settle = consign ? r2(Math.max(0, settleBase - ownerCut)) : 0;
   // 自购 / 回收：手填的实际价优先，没填才用建议收货价。
@@ -3580,12 +3606,15 @@ function compute(o){
   // 我出 = 不补；货主出 = 少给客人一笔（已算进 settle）；买家出 = 平台从买家收，补回我。
   var buyerBack = (consign && bear.fee === "buyer") ? fee : 0;
   var profit = consign
-    ? r2(sell - fee - settle - meShip - mePack - P.labor + buyerBack)
+    ? (isNew
+        ? r2(cFee - consignFloorOf(sell) - ((bear.ship !== "owner" && o.freeShip) ? P.shipping : 0))
+        : r2(sell - fee - settle - meShip - mePack - P.labor + buyerBack))
     : r2(sell - cost - fee - ops);
   var margin = sell > 0 ? profit / sell : 0;
   return {cat:cat, ops:consign ? mineOps : ops, cof:cof, sug:sug, habit:habit,
           capBreak:capBreak, capTarget:capTarget, recBuy:recBuy,
-          consign:consign, settle:settle, settleBase:settleBase, ownerCut:ownerCut,
+          consign:consign, isNew:isNew, cFee:cFee, cMode:isNew ? consignModeOf(sell, o.qty) : "",
+          settle:settle, settleBase:settleBase, ownerCut:ownerCut,
           actual:actual, usingActual:usingActual,
           cost:cost, sell:sell, fee:consign ? meFee : fee,
           shipFull:shipFull, packFull:packFull, meShip:meShip, mePack:mePack,
@@ -3598,13 +3627,43 @@ function currentSell(){
   var x = compute(st);
   return x.sug > 0 ? x.sug : 0;
 }
-// 寄售：结算价框跟着售价和抽成走；手填过就不再覆盖
+// 寄售新规则摘要：按件/抽成自动算，实时展示寄售费与成交后给货主的金额
+function renderConsignBox(){
+  var box = $("consignBox");
+  if(!box) return;
+  if(st.src !== "sale"){ box.innerHTML = ""; return; }
+  var sellNow = currentSell(), q = Math.max(1, Number(st.qty) || 1);
+  var cFee = consignFeeOf(sellNow, q), mode = consignModeOf(sellNow, q);
+  var ownerShip = !!(st.bear && st.bear.ship === "owner");
+  var toOwner = r2(Math.max(0, sellNow - cFee - (ownerShip ? CONSIGN_RULE.ship : 0)));
+  var modeTxt = mode === "byItem" ? "按件 ¥" + CONSIGN_RULE.perItem + "/件" : "按 " + Math.round(CONSIGN_RULE.rate * 100) + "% 抽成";
+  var rawFee = mode === "byItem" ? CONSIGN_RULE.perItem : sellNow * CONSIGN_RULE.rate;
+  var floorHit = cFee > rawFee + 0.001;
+  box.innerHTML =
+    '<div><div class="ck">寄售费 · ' + modeTxt + '</div><div class="cv">' + money(cFee) +
+      (floorHit ? '<small>含保本兜底</small>' : '') + '</div></div>' +
+    '<div><div class="ck">成交后给货主</div><div class="cv">' + money(toOwner) +
+      (ownerShip ? '<small>已扣邮费 ¥' + CONSIGN_RULE.ship + '</small>' : '') + '</div></div>' +
+    '<div class="crule">卖价 ≤ ¥' + CONSIGN_RULE.priceCap + ' 且本批 ≤ ' + CONSIGN_RULE.qtyCap +
+      ' 件按 ¥' + CONSIGN_RULE.perItem + '/件，其余按 ' + Math.round(CONSIGN_RULE.rate * 100) +
+      '% 抽成；寄售费不低于 卖价×1.6% + 打包 ¥' + P.material + ' + 人工 ¥' + P.labor + '。</div>';
+}
+// 寄售：结算价框跟着售价和抽成走；新规则自动算并同步隐藏字段
 function syncSettleInput(){
   if(st.src !== "sale") return;
+  var sellNow = currentSell();
+  if(st.cRule === 2){
+    var cut = (st.bear && st.bear.ship === "owner") ? CONSIGN_RULE.ship : 0;
+    st.settle = r2(Math.max(0, consignBaseOf(sellNow, st.qty) - cut));
+    var el0 = $("settle");
+    if(el0) el0.value = st.settle > 0 ? String(st.settle) : "";
+    renderConsignBox();
+    return;
+  }
   if(st.settle !== null) return;
   var el = $("settle");
   if(!el) return;
-  var s = settleByRate(currentSell(), st.rate);
+  var s = settleByRate(sellNow, st.rate);
   el.value = s > 0 ? s : "";
 }
 
@@ -3860,16 +3919,16 @@ function judge(x){
 }
 
 var st = {cat:"badge", type:"used", grade:"A", flt:[], market:0, sell:null, freeShip:false,
-          src:"self", qty:1, settle:null, rate:null, actual:null, keep:false,
-          // 手续费 / 邮费 / 打包费归谁：me 我出（默认，老口径）/ owner 货主 / buyer 买家
-          bear:{fee:"me", ship:"me", pack:"me"},
+          src:"self", qty:1, settle:null, rate:null, actual:null, keep:false, cRule:2,
+          // 寄售只选邮费谁承担：me 我承担（默认）/ owner 货主承担（从给他的结算款里扣）
+          bear:{ship:"me"},
           members:[], wUnit:null};   // members: 套组里装了什么；wUnit: 套组每件估重 g（空=默认 10）
 // 「各是一件」时件数固定 1、控件收起来，把原来的值寄在这里，切回去再还给他
 var QTY_BAK = 0;
 
 function $ (id){ return document.getElementById(id); }
 
-// 三项费用承担方的高亮：st.bear 是真源，界面照着点亮
+// 邮费承担方的高亮：st.bear 是真源，界面照着点亮
 function paintBear(){
   var box = $("bearBox"); if(!box) return;
   Array.prototype.forEach.call(box.querySelectorAll("[data-bear]"), function(g){
@@ -3915,6 +3974,7 @@ function applySrcRoleLock(){
   if($("rate")) $("rate").value = "";
   st.settle = null; st.rate = null;
   if($("settleWrap")) $("settleWrap").style.display = "none";
+  renderConsignBox();
   if($("actualWrap")) $("actualWrap").style.display = "";
   if($("actualLbl")) $("actualLbl").textContent = "购入价";
   if($("actualTip")) $("actualTip").textContent = "这里填你实际付了多少；留空就按市场价估一个。";
@@ -3953,6 +4013,7 @@ function setQty(v){
   if(inp) inp.value = st.qty;
   paintQty();
   checkCode();
+  syncSettleInput();
 }
 // 每个角色各要几件：键是角色名（大写），没设过就是 1
 var ROLE_QTY = {};
@@ -4325,20 +4386,24 @@ function pushRecords(code, x, charas, cust){
       members: st.cat === "set" ? membersClean(st.members) : [],
       // 套组每件估重：填过才存，留空就按默认 10g 走（计费重量 = 件数 × 这个数）
       wUnit: (st.cat === "set" && st.wUnit > 0) ? st.wUnit : undefined,
-      // 寄售：cost 存的是结算价，另记抽成比例和结算状态
-      // 寄售存「名义结算价」，货主承担的那几笔在算的时候才扣，别存成净额（会扣两次）
-      cost: (rc !== null ? rc : (consign ? x.settleBase : x.cost)),
+      // 寄售：cost 存「名义结算价」，货主承担邮费在算的时候才扣，别存成净额（会扣两次）
+      cost: (rc !== null ? rc : (consign
+        ? ((rs !== null && st.cRule === 2) ? consignBaseOf(rs, 1) : x.settleBase)
+        : x.cost)),
       suggest: consign ? 0 : x.recBuy,
       price: (rs !== null ? rs : (st.sell || 0)), fs: !!st.freeShip,
-      rate: consign ? st.rate : undefined,
+      cRule: consign ? 2 : undefined,
+      rate: (consign && st.cRule !== 2) ? st.rate : undefined,
       settled: false,      // 同批共用 t：台账按 t 倒序是稳定排序，批内自然保持 G001→G005 的先后
       status: "在库", t: now
     };
     // 录的时候勾了「自留」才写这个键；没勾就不写，老数据一个字节都不动
     if(keepNow) rec.keep = true;
-    // 三项费用有不是「我出」的才记；全默认不写，老数据口径不变
+    // 新规则只在货主承担邮费时记 bear.ship；老规则三项完整保留
     var bb = st.bear || {};
-    if(consign && (bb.fee !== "me" || bb.ship !== "me" || bb.pack !== "me")){
+    if(consign && st.cRule === 2){
+      if(bb.ship === "owner") rec.bear = {ship:"owner"};
+    } else if(consign && (bb.fee !== "me" || bb.ship !== "me" || bb.pack !== "me")){
       rec.bear = {fee: bb.fee || "me", ship: bb.ship || "me", pack: bb.pack || "me"};
     }
     S.items.push(rec);
@@ -4520,7 +4585,7 @@ function resetFormAll(){
   st.cat = "badge"; st.type = "used"; st.grade = "A"; st.flt = [];
   st.market = 0; st.sell = null; st.freeShip = false; st.src = "self"; st.qty = 1;
   st.settle = null; st.rate = null; st.actual = null;
-  st.bear = {fee:"me", ship:"me", pack:"me"};   // 承担方回到「我出」，别把上一单的带进下一单
+  st.bear = {ship:"me"};   // 邮费回到「我承担」，别把上一单的带进下一单
   paintBear();
   st.keep = false;
   st.members = [];
@@ -4556,6 +4621,7 @@ function resetFormAll(){
   byId(Array.prototype.slice.call(sb), function(x){ return x.dataset.v === st.src; });
   if($("custWrap")) $("custWrap").style.display = st.src === "self" ? "none" : "";
   if($("settleWrap")) $("settleWrap").style.display = "none";
+  renderConsignBox();
   if($("actualWrap")) $("actualWrap").style.display = "";
   if($("actualLbl")) $("actualLbl").textContent = "购入价";
   if($("actualTip")) $("actualTip").textContent = "填实际付了多少，净利按实付算；留空就用建议收货价。";
@@ -4695,12 +4761,13 @@ function saveEntry(o){
       return;
     }
     if(!(x.cost > 0)){
-      toast("先定结算价，可填金额或按比例算");
-      try{ $("settle").focus(); $("settle").select(); }catch(e){}
+      toast(st.cRule === 2 ? "先填售价或市场参考价，寄售费会自动算" : "先定结算价，可填金额或按比例算");
+      if(st.cRule !== 2){ try{ $("settle").focus(); $("settle").select(); }catch(e){} }
+      else { try{ $("sell").focus(); }catch(e){} }
       return;
     }
-    // 抽成比例记到这个客户名下，下次连录自动带
-    if(st.rate !== null) saveCustRate(($("cust").value||"").trim(), st.rate);
+    // 老规则的抽成比例记到这个客户名下；新规则统一按寄售规则，不按客户记比例
+    if(st.cRule !== 2 && st.rate !== null) saveCustRate(($("cust").value||"").trim(), st.rate);
   }
   var code = ($("code").value||"").trim().toUpperCase();
   if(!code){
@@ -5159,7 +5226,8 @@ function initCalc(){
       ? "填实际付给客人的钱，净利按实付算；留空就用建议收货价。"
       : "填实际付了多少，净利按实付算；留空就用建议收货价。";
     var lt = $("settleLblTxt");
-    if(lt) lt.textContent = "寄售 · 结算价";
+    if(lt) lt.textContent = "寄售 · 自动结算";
+    renderConsignBox();
     var ct = $("custTip");
     if(ct){
       if(con){
@@ -5184,11 +5252,6 @@ function initCalc(){
       $("actual").value = "";
       byId(Array.prototype.slice.call(sb), function(x){ return x === b; });
       paintSrcUi();
-      // 换来源时把这个客户记住的抽成比例带出来
-      if(st.src === "sale"){
-        var cr = custRateOf(($("cust").value||"").trim());
-        if(cr !== null && typeof st.rate !== "number"){ st.rate = cr; $("rate").value = Math.round(cr * 100); }
-      }
       codeTouched = false;
       $("code").value = genCode();
       checkCode();
@@ -5202,10 +5265,6 @@ function initCalc(){
 
   $("cust").oninput = function(){
     if(!codeTouched) $("code").value = genCode();
-    if(st.src === "sale"){
-      var cr = custRateOf(($("cust").value||"").trim());
-      if(cr !== null){ st.rate = cr; $("rate").value = Math.round(cr * 100); paint(); }
-    }
     checkCode();
   };
 
@@ -5242,15 +5301,16 @@ function initCalc(){
     toast(s > 0 ? "按抽成 " + Math.round(v) + "% 算，给客人 " + money(s) : "先填售价或市场参考价");
   };
 
-  // 三项费用归谁：改一下立刻重算（货主承担会改实给结算价，面板跟着变）
+  // 邮费谁承担：改一下立刻重算（货主承担从给他的结算款里扣 ¥8）
   if($("bearBox")){
     $("bearBox").onclick = function(e){
       var b = e.target.closest ? e.target.closest("button[data-b]") : null;
       if(!b) return;
       var g = b.parentNode, k = g.getAttribute("data-bear");
-      st.bear = st.bear || {fee:"me", ship:"me", pack:"me"};
+      st.bear = st.bear || {ship:"me"};
       st.bear[k] = b.getAttribute("data-b");
       paintBear();
+      syncSettleInput();
       paint();
     };
   }
@@ -5594,6 +5654,57 @@ function paint(){
   // 寄售：算的不是「收多少」，是「给客人多少、你还剩多少」
   if(x.consign){
     var srcTxt = SRC_NAME[st.src];
+    if(x.isNew){
+      var bd0 = st.bear || {}, ownerShip0 = bd0.ship === "owner";
+      var modeTxt0 = x.cMode === "byItem"
+        ? "按件 ¥" + CONSIGN_RULE.perItem + "/件"
+        : "按 " + Math.round(CONSIGN_RULE.rate * 100) + "% 抽成";
+      var shipTxt0 = ownerShip0 ? ' − 邮费 ' + money(CONSIGN_RULE.ship) : '';
+      var hint0 = [];
+      if(!(x.sell > 0)) hint0.push("<b>先填售价或市场参考价。</b>寄售费会自动按规则算出来。");
+      if(x.profit < 0) hint0.push("<b>这单要亏。</b>我承担邮费且包邮时邮费会吃掉寄售费，建议改由货主承担邮费。");
+      else hint0.push("卖 " + money(x.sell) + "，寄售费 " + money(x.cFee) +
+        (ownerShip0 ? "（货主另担邮费 " + money(CONSIGN_RULE.ship) + "）" : "") +
+        "，给货主 <b>" + money(x.settle) + "</b>，你净赚 <b>" + money(x.profit) + "</b>。");
+      hint0.push("<b>卖掉后记得结算。</b>寄售件卖出后在档案「待结算」里结算。");
+      $("out").innerHTML =
+        '<div class="k">' + srcTxt + ' · 成交后给货主 · ' + esc(x.cat.name) + '</div>' +
+        (x.settle > 0.01
+          ? '<div class="big">' + money(x.settle) + '</div>'
+          : '<div class="big" style="font-size:22px;color:var(--sub)">先填售价或市场参考价</div>') +
+        (who.length ? '<div class="who">' + who.join(" · ") + '</div>' : '') +
+        '<div class="cap">' + modeTxt0 + ' · 卖 ' + money(x.sell) + ' − 寄售费 ' + money(x.cFee) +
+          shipTxt0 + ' = 给货主 <b>' + money(x.settle) + '</b>。' +
+          (ownerShip0 ? '邮费由货主承担；' : '邮费由我承担；') +
+          '你净赚 <b>' + money(x.profit) + '</b>。</div>' +
+        '<div class="hr"></div>' +
+        '<div class="grid2">' +
+          '<div><div class="mini">建议挂牌价</div><div class="num">' + money(x.sug) + '</div></div>' +
+          '<div><div class="mini">寄售费</div><div class="num">' + money(x.cFee) + '</div></div>' +
+          '<div><div class="mini">你的净赚</div><div class="num" style="color:' +
+            (x.profit<0?"var(--bad)":(x.margin<P.target?"var(--warn)":"var(--ok)")) + '">' +
+            money(x.profit) + '</div></div>' +
+        '</div>' +
+        '<div class="hr"></div>' +
+        '<div><span class="badge ' + (x.profit < 0 ? "b-bad" : "b-ok") + '">' +
+          (x.profit < 0 ? "要亏" : "有得赚") + '</span>' +
+          '<span style="font-size:12.5px;color:var(--sub);margin-left:8px">' +
+            (x.profit < 0 ? "我承担邮费且包邮，建议改由货主承担邮费"
+              : "寄售费 " + money(x.cFee) + " ≥ 保本线 " + money(consignFloorOf(x.sell)) +
+                "，净赚 " + money(x.profit)) + '</span></div>' +
+        '<details><summary>测算明细</summary><div class="calc">' +
+          '建议挂牌价 = ' + money0(st.market) + ' × ' + x.cof.toFixed(2) + ' = <b>' + money(x.sug) + '</b><br>' +
+          (st.sell && st.sell > 0 ? '你填的售价 <b>' + money(st.sell) + '</b>（优先用这个）<br>' : '') +
+          '寄售费 = ' + modeTxt0 + ' = ' + money(x.cFee) + '；保本线 = 售价×1.6% + 打包 ' +
+            money0(P.material) + ' + 人工 ' + money0(P.labor) + ' = ' + money(consignFloorOf(x.sell)) + '<br>' +
+          '给货主 = ' + money(x.sell) + ' − ' + money(x.cFee) + shipTxt0 + ' = <b>' + money(x.settle) + '</b><br>' +
+          '你的净赚 = 寄售费 − 保本成本' +
+            ((bd0.ship !== "owner" && st.freeShip) ? ' − 包邮运费 ' + money(P.shipping) : '') +
+            ' = <b>' + money(x.profit) + '</b>' +
+        '</div></details>';
+      $("hint").innerHTML = hint0.join("<br><br>");
+      return;
+    }
     var rateTxt = (typeof st.rate === "number" && st.rate >= 0 && st.rate < 1)
       ? "按抽成 " + Math.round(st.rate * 100) + "% 算" : "手填结算价";
     var bd = st.bear || {};
@@ -6557,19 +6668,25 @@ function openSheet(it){
 
     // 净利怎么算出来的：一行写完，不用再单列「摊到运费」「摊到包材」两行
     (profit !== null
-      ? '<div class="dt-eq">售价 ' + money(price) + ' − ' +
-          (con ? "结算 " : (src === "recycle" ? "回收 " : "购入 ")) +
-          money(con ? settle : (hasCost(it) ? it.cost : 0)) +
-          (con && ownerCut > 0 ? '（货主承担 ' + money(ownerCut) + '）' : '') +
-          // 只列真正进我账的：货主承担的已并进上面的「结算」，买家承担的运费/包材不进我账
-          (bearOf(it, "fee") === "me" ? ' − 手续费 ' + money(r2(price * P.fee)) : '') +
-          (bearOf(it, "fee") === "buyer" ? ' + 手续费 ' + money(r2(price * P.fee)) + '（买家付，补回你）' : '') +
-          (bearOf(it, "ship") === "me"
-            ? ' − 运费 ' + (feeKnown ? money(shipCost) : (it.fs ? money(shipCost) + "（按包邮）" : "未记")) : '') +
-          (bearOf(it, "pack") === "me"
-            ? ' − 包材 ' + (packKnown ? money(it.packFee) : money0(P.material) + "（估）") : '') +
-          ' − 人工 ' + money0(P.labor) +
-          ' = 净利 ' + money(profit) + '</div>'
+      ? (con && isNewConsign(it)
+          ? '<div class="dt-eq">寄售费 ' + money(r2(Math.max(0, price - settleBaseOf(it)))) +
+              ' − 保本成本 ' + money(consignFloorOf(price)) +
+              ((bearOf(it, "ship") !== "owner" && it.fs) ? ' − 包邮运费 ' + money(P.shipping) : '') +
+              ' = 净利 ' + money(profit) + '；给货主 ' + money(settle) +
+              (bearOf(it, "ship") === "owner" ? '（已扣邮费 ' + money(CONSIGN_RULE.ship) + '）' : '') + '</div>'
+          : '<div class="dt-eq">售价 ' + money(price) + ' − ' +
+              (con ? "结算 " : (src === "recycle" ? "回收 " : "购入 ")) +
+              money(con ? settle : (hasCost(it) ? it.cost : 0)) +
+              (con && ownerCut > 0 ? '（货主承担 ' + money(ownerCut) + '）' : '') +
+              // 只列真正进我账的：货主承担的已并进上面的「结算」，买家承担的运费/包材不进我账
+              (bearOf(it, "fee") === "me" ? ' − 手续费 ' + money(r2(price * P.fee)) : '') +
+              (bearOf(it, "fee") === "buyer" ? ' + 手续费 ' + money(r2(price * P.fee)) + '（买家付，补回你）' : '') +
+              (bearOf(it, "ship") === "me"
+                ? ' − 运费 ' + (feeKnown ? money(shipCost) : (it.fs ? money(shipCost) + "（按包邮）" : "未记")) : '') +
+              (bearOf(it, "pack") === "me"
+                ? ' − 包材 ' + (packKnown ? money(it.packFee) : money0(P.material) + "（估）") : '') +
+              ' − 人工 ' + money0(P.labor) +
+              ' = 净利 ' + money(profit) + '</div>')
       : "") +
 
     // 套组先把「这套里装了什么」摆出来：一件套组最该先看到的就是里面装了什么，行和清单都能点开改
@@ -6641,8 +6758,15 @@ function openSheet(it){
     (con
       ? '<div class="dt-gt">结算</div>' +
         grp(
-          row("抽成比例", (typeof it.rate === "number" && it.rate >= 0)
-              ? Math.round(it.rate * 100) + "%" : "手填结算价", selfOnlySource() ? "" : "rate") +
+          (isNewConsign(it)
+            ? row("寄售费", money(r2(Math.max(0, price - settleBaseOf(it)))) + " · " +
+                (r2(Math.max(0, price - settleBaseOf(it))) === CONSIGN_RULE.perItem
+                  ? "按件 ¥" + CONSIGN_RULE.perItem : "按 " + Math.round(CONSIGN_RULE.rate * 100) + "% 抽成"), "", "") +
+              row("邮费", bearOf(it, "ship") === "owner"
+                ? "货主承担 · 从结算扣 " + money(CONSIGN_RULE.ship) : "我承担", "", "") +
+              row("给货主", money(settle), "", "")
+            : row("抽成比例", (typeof it.rate === "number" && it.rate >= 0)
+                ? Math.round(it.rate * 100) + "%" : "手填结算价", selfOnlySource() ? "" : "rate")) +
           (sold ? row("结算", it.settled ? "已结算 · 改回待结算" : "待结算 · 记为已结算",
                       selfOnlySource() ? "" : "settled", it.settled ? "" : "off") : "")
         )
@@ -7939,14 +8063,17 @@ function editPrice(it){
       afterEdit(it, np > 0
         ? (sold ? "成交价改成 " + money0(np) : "售价 " + money0(np) + " 已保存，卖掉后记得标已售")
         : "售价已清空");
-      // 寄售按抽成算的：售价变了，结算价要不要跟着重算
-      if(isConsign(it) && typeof it.rate === "number" && it.rate >= 0 && np > 0){
-        var ns = settleByRate(np, it.rate);
+      // 寄售按规则算的：售价变了，结算价要不要跟着重算
+      if(isConsign(it) && np > 0 && (isNewConsign(it) || (typeof it.rate === "number" && it.rate >= 0))){
+        var ns = isNewConsign(it) ? consignBaseOf(np, 1) : settleByRate(np, it.rate);
+        var ruleTxt = isNewConsign(it)
+          ? "按寄售规则（" + (consignModeOf(np, 1) === "byItem" ? "按件 ¥" + CONSIGN_RULE.perItem : "15% 抽成") + "）"
+          : "按抽成 " + Math.round(it.rate * 100) + "%";
         if(ns !== (it.cost || 0)){
           SHEET_UP = function(){ openSheet(it); };
           uiConfirm({
             title: "结算价跟着重算？",
-            sub: "这件按抽成 " + Math.round(it.rate * 100) + "% 算，原来给客人 " +
+            sub: "这件" + ruleTxt + "算，原来给客人 " +
                  money0(it.cost || 0) + "。按新售价 " + money0(np) + " 算是 " + money0(ns) + "。",
             okText: "重算",
             onOk: function(){
@@ -7997,14 +8124,15 @@ function editSettle(it){
     value: it.cost > 0 ? it.cost : "",
     type: "number",
     placeholder: "给客人多少",
-    hint: "填了就以手填为准；清空则回到按抽成比例算。",
+    hint: "填了就以手填为准；清空则回到按寄售规则算。",
     okText: "保存",
     onOk: function(v){
       var p = parseFloat(v);
       it.cost = (isNaN(p) || p <= 0) ? 0 : r2(p);
       afterEdit(it, it.cost > 0
         ? "结算价改成 " + money0(it.cost)
-        : (typeof it.rate === "number" ? "已清空，按抽成 " + Math.round(it.rate * 100) + "% 算" : "结算价已清空"));
+        : (isNewConsign(it) ? "已清空，按寄售规则重算"
+          : (typeof it.rate === "number" ? "已清空，按抽成 " + Math.round(it.rate * 100) + "% 算" : "结算价已清空")));
     }
   });
 }
@@ -8049,9 +8177,9 @@ function toggleSettled(it){
 // 寄售件标已售时：结算价还空着就按抽成补上，免得进了待结算却不知道给多少
 function settleOnSold(it){
   if(!isConsign(it)) return;
-  if(!(it.cost > 0) && typeof it.rate === "number" && it.price > 0){
-    it.cost = settleByRate(it.price, it.rate);
-  }
+  if(it.cost > 0 || !(it.price > 0)) return;
+  if(isNewConsign(it)) it.cost = consignBaseOf(it.price, 1);
+  else if(typeof it.rate === "number") it.cost = settleByRate(it.price, it.rate);
 }
 
 // 售价只是挂牌价，卖没卖掉单独标
