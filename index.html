@@ -15673,6 +15673,10 @@ function putMeta(payload){
 function cloudPush(){
   if(!CL.on || !CL.sid) return;
   if(CL.lock){ CL.dirty = true; return; }
+  // 旧标签页的缓存里若还留着旧 IP，推之前就改掉，防止把旧名字写回云端
+  var ipFixed = false;
+  S.items.forEach(function(it){ if(it.ip === "蓝色监狱（蓝锁）"){ it.ip = "蓝色监狱"; ipFixed = true; } });
+  if(ipFixed){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
   CL.lock = true; CL.syncing = true; CL.err = "";
   renderBackup();
 
