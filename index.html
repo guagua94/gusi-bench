@@ -4460,9 +4460,9 @@ function pushRecords(code, x, charas, cust){
 }
 
 // ---------- 记完哪些项留着 ----------
-// 默认全清：记完这一件，整张表回到初始，只发一个新编号。
-// 想让某一项留着（同一批货 IP、柄图、品类一样），就把那一行标题右边的小开关点亮。
-// 编号不给开关：留着会跟刚记的那件撞号，记不进去。
+// 默认除款式外全部保留：同一批货的来源、客户、品类、成色、价格等多半一样，
+// 记完一件接着填角色和款式即可；不需要的字段点灭对应标签。
+// 款式、编号、包邮、自留只跟这一件走，不在这里锁定（编号留着会撞号，款式每件不同）。
 var KEEP_F = {};
 
 function fireIn(el, type){
@@ -4540,6 +4540,8 @@ var KEEP_FIELDS = [
    get:function(){ return ($("actual").value || "").trim(); },
    set:function(v){ $("actual").value = v; fireIn($("actual")); }}
 ];
+// 默认全点亮：除款式（每件不同，不进这张表）外，其余字段记完一件都留着
+KEEP_FIELDS.forEach(function(f){ KEEP_F[f.k] = true; });
 
 // 输入框/分段所在的标题行：.lbl，或开关行里的 span
 function keepHostOf(el){
@@ -4563,7 +4565,7 @@ function keepBarPaint(){
     return '<button type="button" class="kchip' + (on ? " on" : "") + '" data-kk="' + f.k +
       '" aria-pressed="' + on + '">' + esc(f.t) + '</button>';
   }).join("");
-  p.innerHTML = '<p class="kh">点亮后，记完这一项不清空；同一批货（同 IP、同柄图、同品类）不用重填。编号、包邮、自留只跟这一件走，不在这里。</p>' +
+  p.innerHTML = '<p class="kh">点亮后，记完这一项不清空；同一批货（同 IP、同柄图、同品类）不用重填。编号、款式、包邮、自留只跟这一件走，不在这里。</p>' +
     '<div class="kbar-chips">' + chips + '</div>';
   var b = $("keepBtn");
   if(b){
