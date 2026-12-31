@@ -3070,6 +3070,15 @@ function feeAmtOf(it){ return r2((it.price || 0) * P.fee); }
    邮费三选：货主承担 → 给货主 = 卖价 − 寄售费 − 邮费；我承担 → 给货主不扣，我净利减邮费；买家承担 → 买家另付，不进我账也不扣货主。
    新录入写 cRule:2；老寄售件不带这个键，继续沿用旧 rate / bear 口径，历史账不动。 */
 var CONSIGN_RULE = {priceCap:50, qtyCap:3, perItem:7.5, itemRate:0.25, rate:0.15, floorRate:0.016, ship:8};
+/* 邮费承担固定：选过就记住，下一件自动沿用，不必每单去点。
+   默认「买家承担」（买家另付 ¥8，不包邮）；点其它项会把固定值一起改掉。 */
+var SHIP_PREF_KEY = "gusi_ship_pref";
+function shipPref(){
+  try{ var v = localStorage.getItem(SHIP_PREF_KEY); if(v === "owner" || v === "me" || v === "buyer") return v; }catch(e){}
+  return "buyer";
+}
+function setShipPref(v){ try{ localStorage.setItem(SHIP_PREF_KEY, v); }catch(e){} }
+function shipWhoTxt(v){ return v === "owner" ? "货主承担" : (v === "buyer" ? "买家承担" : "我承担"); }
 function isNewConsign(it){ return !!(it && it.cRule === 2); }
 function consignFloorOf(price){ return r2((price || 0) * CONSIGN_RULE.floorRate + P.material + P.labor); }
 function consignModeOf(price, qty){
@@ -3942,8 +3951,8 @@ function judge(x){
 
 var st = {cat:"badge", type:"used", grade:"A", flt:[], market:0, sell:null, freeShip:false,
           src:"self", qty:1, settle:null, rate:null, actual:null, keep:false, cRule:2,
-          // 寄售只选邮费谁承担：me 我承担（默认）/ owner 货主承担（从结算扣）/ buyer 买家承担（买家另付）
-          bear:{ship:"me"},
+          // 寄售只选邮费谁承担：固定上次选的（默认买家承担），省得每单重选
+          bear:{ship:shipPref()},
           members:[], wUnit:null};   // members: 套组里装了什么；wUnit: 套组每件估重 g（空=默认 10）
 // 「各是一件」时件数固定 1、控件收起来，把原来的值寄在这里，切回去再还给他
 var QTY_BAK = 0;
@@ -3959,6 +3968,15 @@ function paintBear(){
       b.classList.toggle("on", b.getAttribute("data-b") === cur);
     });
   });
+}
+function paintShipTip(){
+  var el = $("settleTip"); if(!el) return;
+  var w = shipPref();
+  el.innerHTML = "寄售费按规则自动算；邮费已固定为「" + shipWhoTxt(w) + "」" +
+    (w === "buyer" ? "（买家另付 ¥" + CONSIGN_RULE.ship + "，不包邮）"
+     : (w === "owner" ? "（从给货主的钱里扣 ¥" + CONSIGN_RULE.ship + "）"
+        : "（从净利扣 ¥" + CONSIGN_RULE.ship + "）")) +
+    "，下一件自动沿用，点上面可改。";
 }
 
 function byId(list, fn){
@@ -4612,7 +4630,7 @@ function resetFormAll(){
   st.cat = "badge"; st.type = "used"; st.grade = "A"; st.flt = [];
   st.market = 0; st.sell = null; st.freeShip = false; st.src = "self"; st.qty = 1;
   st.settle = null; st.rate = null; st.actual = null;
-  st.bear = {ship:"me"};   // 邮费回到「我承担」，别把上一单的带进下一单
+  st.bear = {ship:shipPref()};   // 邮费沿用固定的那一项，别把上一单临时改的带进下一单
   paintBear();
   st.keep = false;
   st.members = [];
@@ -5336,14 +5354,16 @@ function initCalc(){
       var b = e.target.closest ? e.target.closest("button[data-b]") : null;
       if(!b) return;
       var g = b.parentNode, k = g.getAttribute("data-bear");
-      st.bear = st.bear || {ship:"me"};
+      st.bear = st.bear || {ship:shipPref()};
       st.bear[k] = b.getAttribute("data-b");
+      if(k === "ship"){ setShipPref(st.bear[k]); paintShipTip(); }
       paintBear();
       syncSettleInput();
       paint();
     };
   }
   paintBear();
+  paintShipTip();
 
   // 编号：默认自动取号，手改后不再覆盖
   $("code").oninput = function(){
@@ -6461,6 +6481,7 @@ function initLedger(){
     else if(act === "shoot") openShootFor(it);
     else if(act === "settle") editSettle(it);
     else if(act === "rate") editRate(it);
+    else if(act === "shipWho") editShipWho(it);
     else if(act === "settled") toggleSettled(it);
     else if(act === "members") openMembers(it);
     else if(act === "lot") newLot([it]);
@@ -6484,7 +6505,7 @@ var SHEET_BACK = false;
 var SHEET_EDIT = {cust:1, motif:1, chara:1, cat:1, grade:1, type:1, flt:1,
                   price:1, track:1, sold:1, note:1, variant:1, discount:1, xy:1, del:1, more:1, shipped:1,
                   keep:1, same:1,
-                  settle:1, rate:1, settled:1, cost:1, members:1};
+                  settle:1, rate:1, settled:1, shipWho:1, cost:1, members:1};
 // 上一层：子页点「取消」/ 按 Esc 时回去，没有就是 null（真的关掉）
 var SHEET_UP = null;
 
@@ -6648,7 +6669,7 @@ function openSheet(it){
   var packKnown = typeof it.packFee === "number" && isFinite(it.packFee);
   var shoot = shootStat(it);
 
-  function row(k, v, act, cls){
+  function row(k, v, act, cls, aTxt){
     // act 为空 = 只读：使用者看得到、点不开
     if(!act) return '<div class="dt-r ro">' +
       '<span class="k">' + k + '</span>' +
@@ -6657,7 +6678,7 @@ function openSheet(it){
     return '<button class="dt-r" data-act="' + act + '">' +
       '<span class="k">' + k + '</span>' +
       '<span class="v' + (cls ? " " + cls : "") + '">' + esc(v) + '</span>' +
-      '<span class="a"></span></button>';
+      '<span class="a">' + (aTxt ? esc(aTxt) : "") + '</span></button>';
   }
 
   // 摘要格：能改的做成按钮（标题旁标「改」），改不了的（净利）就是静态格
@@ -6804,7 +6825,7 @@ function openSheet(it){
               row("邮费", bearOf(it, "ship") === "owner"
                 ? "货主承担 · 从结算扣 " + money(CONSIGN_RULE.ship)
                 : (bearOf(it, "ship") === "buyer" ? "买家承担 · 买家另付 " + money(CONSIGN_RULE.ship)
-                   : "我承担 · 从净利扣 " + money(CONSIGN_RULE.ship)), "", "") +
+                   : "我承担 · 从净利扣 " + money(CONSIGN_RULE.ship)), "shipWho", "", "改") +
               row("给货主", money(settle), "", "")
             : row("抽成比例", (typeof it.rate === "number" && it.rate >= 0)
                 ? Math.round(it.rate * 100) + "%" : "手填结算价", selfOnlySource() ? "" : "rate")) +
@@ -8201,6 +8222,30 @@ function editRate(it){
       }
       afterEdit(it, r === null ? "已改成手填结算价" : "抽成 " + Math.round(r * 100) + "%，给客人 " + money0(it.cost || 0));
     }
+  });
+}
+// 寄售：改邮费谁承担（货主 / 我 / 买家），改完结算与净利立刻重算
+function editShipWho(it){
+  if(selfOnlySource()){ toast("邮费承担只有管理员能改"); return; }
+  if(!isConsign(it)){ toast("只有寄售件才有邮费承担"); return; }
+  var cur = bearOf(it, "ship");
+  var opts = [
+    {k:"owner", label:"货主承担", desc:"从给他的结算扣 " + money0(CONSIGN_RULE.ship)},
+    {k:"me",    label:"我承担",   desc:"从净利扣 " + money0(CONSIGN_RULE.ship)},
+    {k:"buyer", label:"买家承担", desc:"买家另付 " + money0(CONSIGN_RULE.ship) + "（不包邮）"}
+  ];
+  uiPick({
+    title: "改邮费承担",
+    sub: it.code + " · 售价 " + (it.price > 0 ? money0(it.price) : "未定价") + " · 当前 " + shipWhoTxt(cur),
+    options: opts.map(function(o){
+      return {label:o.label, desc:o.desc, cur:o.k === cur, on:function(){
+        if(o.k === cur){ sheetBack(it); return; }
+        it.bear = it.bear || {};
+        it.bear.ship = o.k;
+        if(isNewConsign(it)) it.fs = (o.k !== "buyer");
+        afterEdit(it, "邮费改成" + o.label + " · 给货主 " + money0(settleOf(it)));
+      }};
+    })
   });
 }
 // 寄售：已结算 ↔ 待结算
