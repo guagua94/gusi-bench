@@ -4802,21 +4802,38 @@ function saveEntry(o){
     try{ mm.focus(); mm.select(); }catch(e){}
     return;
   }
-  // 寄售：货是客人的，客户编号 和结算价都不能空
+  // 寄售：货是客人的，客户编号不能空；寄售费按规则自动算
   if(x.consign){
     if(!($("cust").value||"").trim()){
       toast(SRC_NAME[st.src] + "件要填客户编号");
       try{ $("cust").focus(); $("cust").select(); }catch(e){}
       return;
     }
-    if(!(x.cost > 0)){
-      toast(st.cRule === 2 ? "先填售价或市场参考价，寄售费会自动算" : "先定结算价，可填金额或按比例算");
-      if(st.cRule !== 2){ try{ $("settle").focus(); $("settle").select(); }catch(e){} }
-      else { try{ $("sell").focus(); }catch(e){} }
-      return;
+    if(st.cRule === 2){
+      if(!(x.sell > 0)){
+        toast("先填售价或市场参考价，寄售费会自动算");
+        try{ $("sell").focus(); }catch(e){}
+        return;
+      }
+      // 低价件按保本线算完寄售费后给货主可能是 ¥0，不是没填售价，确认一下再存
+      if(!(x.cost > 0) && !o.forceZeroSettle){
+        uiConfirm({
+          title: "给货主 ¥0.00",
+          sub: "卖 " + money(x.sell) + "，寄售费按保本线 " + money(x.cFee) + " 算，给货主 ¥0.00。仍然记到台账吗？",
+          okText: "仍然记",
+          onOk: function(){ saveEntry(Object.assign({}, o, {forceZeroSettle: true})); }
+        });
+        return;
+      }
+    } else {
+      if(!(x.cost > 0)){
+        toast("先定结算价，可填金额或按比例算");
+        try{ $("settle").focus(); $("settle").select(); }catch(e){}
+        return;
+      }
+      // 老规则的抽成比例记到这个客户名下；新规则统一按寄售规则，不按客户记比例
+      if(st.rate !== null) saveCustRate(($("cust").value||"").trim(), st.rate);
     }
-    // 老规则的抽成比例记到这个客户名下；新规则统一按寄售规则，不按客户记比例
-    if(st.cRule !== 2 && st.rate !== null) saveCustRate(($("cust").value||"").trim(), st.rate);
   }
   var code = ($("code").value||"").trim().toUpperCase();
   if(!code){
