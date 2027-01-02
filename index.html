@@ -2221,6 +2221,167 @@ select,input{border-radius:var(--r-m)}
   .fld-end:hover{background:var(--brand-soft)}
 }
 </style>
+<style id="bentoSkin">
+/* ===== 摩卡×雾蓝 · Bento 皮肤（覆盖层，功能不变） ===== */
+:root{
+  --bg:#FFF7E8; --card:#FFFFFF; --line:#EBDFCB; --line2:#F4EDDF;
+  --text:#69554C; --sub:#A5968B;
+  --brand:#7E93B8; --brand-soft:#E3EBF5;
+  --ok:#7C9B8B; --ok-soft:#EAF2ED;
+  --warn:#A9824F; --warn-soft:#F7EDDA;
+  --bad:#AE6A55; --bad-soft:#F8EAE4;
+  --xy:#7E93B8; --xy-soft:#E3EBF5;
+  --price:#AE6A55;
+  --cream:#FBF3E4; --sky:#CDE4F4; --sky-line:#BFD9EE; --brand-deep:#5E77A0;
+  --r:18px;
+}
+body{background:var(--bg)}
+header{background:linear-gradient(var(--bg) 76%,rgba(255,247,232,.9))}
+.card,.hero,.more-menu,.pricing-bar{box-shadow:0 2px 12px rgba(105,85,76,.06)}
+.card::before{color:var(--sub)}
+
+/* 页签：首页/入库/档案/更多 五格 */
+nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+nav button{border-radius:12px}
+nav button.on{background:#fff;color:var(--text);font-weight:700;box-shadow:0 1px 4px rgba(105,85,76,.1)}
+.more-menu button b{color:var(--text)}
+.more-menu button i{color:var(--sub)}
+
+/* 主按钮 */
+.btn,#saveBtn{background:var(--brand);border-radius:12px;box-shadow:0 2px 0 rgba(105,85,76,.16);font-weight:700}
+.btn:active,#saveBtn:active{transform:translateY(1px);box-shadow:none}
+.seg button.on{background:var(--brand);color:#fff;font-weight:700}
+.seg button.on:active{color:#fff}
+
+/* 状态标签 → 按钮式 */
+.pill{padding:3px 10px;border-radius:8px;font-weight:700;border:1px solid transparent;
+  box-shadow:0 1.5px 0 rgba(105,85,76,.13);white-space:nowrap}
+
+/* 档案页统计与清单 */
+.stat .num{font-weight:800;color:var(--text)}
+.stat [data-f]{cursor:pointer}
+#p-ledger .it{border-radius:14px}
+#p-ledger .it .code b{color:var(--text)}
+
+/* 入库页表单 */
+#p-calc input,#p-calc select,#p-calc textarea{border-color:var(--line)}
+.lbl{color:var(--sub)}
+
+/* ===== 首页（今日工作台） ===== */
+#p-home{max-width:940px;margin:0 auto;padding-bottom:90px}
+#p-home.on{display:block}
+.hm-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
+.hm-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:16px 16px 14px;box-shadow:0 2px 12px rgba(105,85,76,.06);margin-bottom:0}
+.hm-title{font-size:13px;font-weight:800;color:var(--text);letter-spacing:.04em;margin-bottom:12px}
+.hm-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hm-act{display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+  background:var(--cream);border:1px solid var(--line);border-radius:14px;
+  padding:12px 14px;font-family:inherit;cursor:pointer;text-align:left}
+.hm-act.hot{background:var(--sky);border-color:var(--sky-line)}
+.hm-act .hm-l{font-size:12px;color:var(--sub);font-weight:600}
+.hm-act .hm-n{font-size:22px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.1}
+.hm-act .hm-n small{font-size:11px;font-weight:600;color:var(--sub);margin-left:4px}
+.hm-act .hm-b{font-size:12px;font-weight:700;color:var(--brand-deep)}
+.hm-act:active{transform:translateY(1px)}
+.hm-act.hot .hm-b{color:#4E6890}
+.hm-empty-line{grid-column:1/-1;font-size:12.5px;color:var(--sub);text-align:center;padding:6px 0}
+.hm-recent .hm-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:baseline;
+  padding:8px 2px;border-top:1px dashed var(--line2);font-size:12.5px}
+.hm-recent .hm-r:first-of-type{border-top:0}
+.hm-recent .hm-r b{color:var(--text);font-variant-numeric:tabular-nums}
+.hm-recent .hm-r span{color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-recent .hm-r em{font-style:normal;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.hm-empty{color:var(--sub);font-size:12.5px;padding:10px 0}
+.hm-bar{height:10px;background:var(--cream);border-radius:999px;overflow:hidden}
+.hm-bar i{display:block;height:100%;background:var(--brand);border-radius:999px}
+.hm-progress{grid-column:1/-1}
+.hm-pg-top{display:flex;align-items:baseline;gap:6px;margin-bottom:8px}
+.hm-pg-top b{font-size:24px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.hm-pg-top small{color:var(--sub);font-size:12px}
+.hm-pg-top .hm-pct{margin-left:auto;font-size:15px;font-weight:800;color:var(--brand)}
+
+/* 手机：单列 */
+@media (max-width:720px){
+  .hm-grid{grid-template-columns:minmax(0,1fr)}
+  #p-home{padding-bottom:96px}
+}
+
+/* ===== 入库页 · 三卡重排（来源 / 详情 / 价格） ===== */
+#p-calc.on{display:block}
+#p-calc>.card.in3-top{margin:0 0 14px;padding:10px 14px;display:block}
+#p-calc>.card.in3-top::before{display:none!important;content:none!important}
+#p-calc .in3-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#p-calc .in3-bar .kbar{margin:0}
+#p-calc .in3-bar .kbar-btn{width:auto;min-height:40px;padding:0 14px}
+#p-calc .in3-top .kradar{margin:10px 0 0}
+.in3-cats{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-left:auto}
+.in3-cat{border:0;background:var(--cream);color:var(--text);border-radius:999px;padding:7px 13px;
+  font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap}
+.in3-cat.on{background:var(--brand);color:#fff}
+.in3-cat.add{background:var(--card);border:1.5px dashed var(--line);color:var(--sub)}
+.in3-cat:active{transform:translateY(1px)}
+
+#p-calc .in3-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:stretch}
+#p-calc .in3-card{margin:0;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+#p-calc .in3-card .f{margin-bottom:0}
+#p-calc .in3-h{display:flex;align-items:center;gap:8px;margin:0}
+.in3-t{font-size:15px;font-weight:800;letter-spacing:.03em}
+.in3-step{margin-left:auto;font-style:normal;font-size:10.5px;letter-spacing:2px;color:var(--sub);
+  background:var(--cream);border-radius:999px;padding:3px 10px;font-weight:700}
+.in3-row{display:grid;gap:12px;align-items:start}
+.in3-r-code{grid-template-columns:minmax(0,1fr) 170px}
+.in3-r-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.in3-r-type{grid-template-columns:230px minmax(0,1fr)}
+#p-calc .in3-pcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;align-items:start}
+#p-calc .in3-pcol{display:flex;flex-direction:column;gap:12px;min-width:0}
+#p-calc .in3-pcol>.row.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#p-calc .in3-pcol>.row.f>*{min-width:0}
+#p-calc #enterTip{margin-top:-4px}
+
+/* 套组卡：只在品类=套组时出现；价格卡让出一列 */
+#p-calc .in3-set{display:none}
+#p-calc .in3-grid.has-set .in3-set{display:flex}
+#p-calc .in3-set .lbl{font-size:15px;font-weight:800;color:var(--text);letter-spacing:.03em}
+#p-calc .in3-set .lbl em{font-size:12px;color:#BFB2A5;font-weight:500;margin-left:4px}
+#p-calc .in3-set .setw{font-size:12px}
+
+@media (min-width:768px){
+  #p-calc>.resbar{position:static;top:auto;display:flex;align-items:center;gap:18px;
+    margin:14px 0 0;padding:14px 18px;background:var(--card);
+    border:1px solid var(--line);border-radius:var(--r);box-shadow:0 2px 12px rgba(105,85,76,.06)}
+  #p-calc .resbar .hero{flex:1;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;
+    box-shadow:none;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:18px;row-gap:2px;align-items:end}
+  #p-calc .resbar .hero:empty{display:none}
+  #p-calc .resbar .hero>.k{grid-column:1/-1;order:1;font-size:11.5px;letter-spacing:.04em;margin:0}
+  #p-calc .resbar .hero>.big{grid-column:1;order:2;font-size:26px;font-weight:800;line-height:1.15;margin:0}
+  #p-calc .resbar .hero>.who{grid-column:1;order:3;margin:0;font-size:12px;line-height:1.5}
+  #p-calc .resbar .hero>.hr{display:none}
+  #p-calc .resbar .hero>.grid2{grid-column:2;order:2;display:flex;gap:18px;justify-content:flex-end;align-items:flex-end;margin:0;padding:0}
+  #p-calc .resbar .hero>.grid2>div{flex:none;min-width:62px;display:flex;flex-direction:column;gap:1px}
+  #p-calc .resbar .hero>.grid2 .mini{font-size:11px;line-height:1.3;min-height:0;margin:0;white-space:nowrap}
+  #p-calc .resbar .hero>.grid2 .num{font-size:15px;font-weight:700;line-height:1.25;margin:0;white-space:nowrap}
+  #p-calc .resbar .hero>.cap{grid-column:1/-1;order:4;font-size:12px;line-height:1.6;margin:3px 0 0}
+  #p-calc .resbar .hero>div:not(.k):not(.big):not(.grid2):not(.cap):not(.who):not(.hr){grid-column:1/-1;order:5;
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;min-width:0}
+  #p-calc .resbar .hero>details{grid-column:1/-1;order:6;margin:2px 0 0;padding:6px 0 0;border-top:1px dashed var(--line2)}
+  #p-calc .resbar .hero>details .calc{margin-top:4px}
+  #p-calc .resbar #saveBtn{flex:none;width:auto;min-width:140px;min-height:46px;padding:0 26px;margin:0;white-space:nowrap}
+}
+@media (min-width:1024px){
+  #p-calc .in3-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #p-calc .in3-src{grid-column:1;grid-row:1}
+  #p-calc .in3-detail{grid-column:2 / span 2;grid-row:1}
+  #p-calc .in3-price{grid-column:1 / span 3;grid-row:2}
+  #p-calc .in3-set{grid-column:3;grid-row:2}
+  #p-calc .in3-grid.has-set .in3-price{grid-column:1 / span 2}
+}
+@media (max-width:767px){
+  .in3-r-code,.in3-r-2,.in3-r-type{grid-template-columns:minmax(0,1fr)}
+  #p-calc .in3-pcols{grid-template-columns:minmax(0,1fr)}
+  #p-calc .in3-r-code .qty{width:100%}
+}
+</style>
 </head>
 <body data-page-node-id="seuM9E6P6t18pRhm5NORAe">
 <div class="upd" id="updBar" hidden>
@@ -2246,7 +2407,10 @@ select,input{border-radius:var(--r-m)}
 </header>
 
 <nav id="tabs" aria-label="主导航" data-page-node-id="HSF7O8SGwkuRTKJmfXEkau">
-  <button class="on" data-t="calc" type="button" data-page-node-id="Xmib99tg1IVCPs5oezPbHC">
+  <button data-t="home" type="button">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.4 12 4.6l8 6.8"/><path d="M6.3 10.6V19a1 1 0 0 0 1 1h3.2v-4.8h3V20h3.2a1 1 0 0 0 1-1v-8.4"/></svg>
+<span>首页</span></button>
+<button class="on" data-t="calc" type="button" data-page-node-id="Xmib99tg1IVCPs5oezPbHC">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.6 3.2H4.6A1.6 1.6 0 0 0 3 4.8v7l9.2 9.2a1.8 1.8 0 0 0 2.5 0l6.3-6.3a1.8 1.8 0 0 0 0-2.5L11.6 3.2Z"/><circle cx="7.6" cy="7.8" r="1.3"/></svg>
     <span>入库</span></button>
   <button data-t="ledger" type="button" data-page-node-id="0P8SOPGL4MkCOXIlXgkPGn">
@@ -2271,173 +2435,223 @@ select,input{border-radius:var(--r-m)}
   <div class="calc-hint" id="calcHint" hidden>填完提交，自动存档</div>
 </div>
 
+<section id="p-home">
+  <div class="hm-grid">
+    <div class="hm-card hm-urgent">
+      <div class="hm-title">要紧事</div>
+      <div class="hm-acts" id="hmActs"></div>
+    </div>
+    <div class="hm-card hm-recent">
+      <div class="hm-title">最近入册</div>
+      <div id="hmRecent"></div>
+    </div>
+    <div class="hm-card hm-progress">
+      <div class="hm-title">上架进度</div>
+      <div class="hm-pg" id="hmPg"></div>
+    </div>
+  </div>
+</section>
 <section id="p-calc" class="on" data-page-node-id="iGU9FLe9xXHX0MGfME76Ds">
-  <div class="card" data-page-node-id="7H3dtlvmDR8frOXIlAZ4ZM">
-    <div class="kbar" id="keepBar">
-      <button class="kbar-btn" id="keepBtn" type="button" aria-expanded="false" aria-controls="keepPanel"><b>批量入库</b><span>同批货，保留勾选项</span><em>▾</em></button>
-      <div class="kbar-panel" id="keepPanel" hidden></div>
+  <div class="card in3-top" data-page-node-id="7H3dtlvmDR8frOXIlAZ4ZM">
+    <div class="in3-bar">
+      <div class="kbar" id="keepBar">
+        <button class="kbar-btn" id="keepBtn" type="button" aria-expanded="false" aria-controls="keepPanel"><b>批量入库</b><span>同批货，保留勾选项</span><em>▾</em></button>
+        <div class="kbar-panel" id="keepPanel" hidden></div>
+      </div>
+      <div class="in3-cats" id="in3Cats" aria-label="常用品类"></div>
     </div>
     <div class="kradar" id="kindRadar" data-page-node-id="kindRadarX1"></div>
-    <div class="f" data-page-node-id="k4plFWw1r8XIPldPIgR75P">
-      <div class="lbl" data-page-node-id="rF2LanJsicqVJoVYb9YTn9">来源<span class="q" title="货是谁的。自购不用填，回收与寄售要填。"></span></div>
-      <div class="seg" id="src" data-page-node-id="R5SjnodGUNjoReoMWSfdDN">
-        <button data-v="recycle" data-page-node-id="R2N32BU716e17rVYhDB9hT">回收</button>
-        <button class="on" data-v="self" data-page-node-id="FGbQZwRgbepyMsJSZOMBwz">自购</button>
-        <button data-v="sale" data-page-node-id="srcSaleX1">寄售</button>
-      </div>
-      <div class="tip" id="srcSelfTip" style="display:none">当前身份仅可入库自购件</div>
-    </div>
-    <div class="f" id="custWrap" data-page-node-id="wTdwIkxlbFXDgEA7zDBpdi">
-      <div class="lbl" data-page-node-id="wrk7XnCIRkoEnFFrlEG8mG">客户编号<span class="q" title="客人的称呼或编号，自购不用填。">?</span></div>
-      <input id="cust" list="custList" placeholder="如 谷饲9724" autocomplete="off" data-page-node-id="yZqoeEu9JxihVMDCDDE4QM">
-      <datalist id="custList" data-page-node-id="ta37AejDjJAjNj53Xt2QMo"></datalist>
-      <div class="tip" id="custTip" style="display:none" data-page-node-id="custTipX1"></div>
-    </div>
-    <div class="f" id="settleWrap" style="display:none" data-page-node-id="settleWrapX1">
-      <div class="lbl lbl-row" data-page-node-id="settleLblX1"><span id="settleLblTxt" data-page-node-id="settleLblTxtX1">寄售结算</span><button class="lk" id="rateBtn" type="button" style="display:none" data-page-node-id="rateBtnX1">按抽成算</button></div>
-      <div class="consign-box" id="consignBox"></div>
-      <input type="hidden" id="settle" data-page-node-id="settleInX1">
-      <input type="hidden" id="rate" data-page-node-id="rateInX1">
-      <!-- 邮费三选：货主承担从结算款扣；我承担从毛利扣；买家承担另付，不进我账也不扣货主 -->
-      <div class="bear" id="bearBox" data-page-node-id="bearBoxX1">
-        <div class="bear-r"><span>邮费</span><div class="seg tight" data-bear="ship">
-          <button type="button" data-b="owner">货主承担</button>
-          <button type="button" data-b="me" class="on">我承担</button>
-          <button type="button" data-b="buyer">买家承担</button>
-        </div></div>
-      </div>
-      <div class="tip" id="settleTip" data-page-node-id="settleTipX1">寄售费按规则自动算；货主承担从给他的钱里扣 ¥8，我承担从净利扣 ¥8，买家承担则买家另付。</div>
-    </div>
-    <div class="f" data-page-node-id="9KqxCWgdMOMZcX4UE3KYR0">
-      <div class="lbl" data-page-node-id="0VrWJF8gHXfIJpdPpzNh9F">商品编号</div>
-      <div class="row" style="gap:8px" data-page-node-id="4AHeWZmKkOoIYCpLf8xMIb">
-        <input id="code" placeholder="自动生成" autocomplete="off" autocapitalize="characters" data-page-node-id="Vao9RCLLoiB4JMYLbiFJka">
-        <button class="mini-btn" id="codeAuto" type="button" data-page-node-id="OBYVEeM76fpoBbUeUeRp5D">自动</button>
-      </div>
-      <div class="tip" id="codeTip" data-page-node-id="Fgf7L0eSwI5Qz6gEgUFiY8"></div>
-    </div>
-    <div class="f" id="qtyRow" data-page-node-id="KatOlcIBu9HgxnrB0PeAwW">
-      <div class="lbl" data-page-node-id="rOZK1a0kgDxIbbig57ApTb">件数 <em data-page-node-id="wQk6q1SabU3WDf5mlf1jUL">同款件数</em></div>
-      <div class="qty" data-page-node-id="U45kbwMJxwfk4urHKm7wEB">
-        <button type="button" id="qMinus" aria-label="减少一件" data-page-node-id="syGnUnMG0y65AiP8fIZrC4">−</button>
-        <input type="number" id="qty" inputmode="numeric" value="1" min="1" max="99" aria-label="件数" data-page-node-id="embowboQctZBOvLDsjQF5e">
-        <button type="button" id="qPlus" aria-label="增加一件" data-page-node-id="FlnlleY1ZjchpW3zRBxR8q">+</button>
-      </div>
-      <div class="tip" id="qtyTip" data-page-node-id="n8sDRBv062ogHhtdIzgUww"></div>
-    </div>
-    <div class="f" data-page-node-id="8l8dLYgxeZizDxpc43dSaD">
-      <div class="lbl" data-page-node-id="coC5sRCWAHpawcjmqqwy5n">IP / 作品</div>
-      <input id="ip" list="ipList" placeholder="如 西游记" autocomplete="off" data-page-node-id="iIsZrlD8uDCbJ8KWCu5Ucc">
-      <datalist id="ipList" data-page-node-id="xF1KofCcGGzx7hHHhL2LsH"></datalist>
-    </div>
-    <div class="f" data-page-node-id="cXvWvCznnoLjxPanakNidL">
-      <div class="lbl" data-page-node-id="WyGzAJRPd2QJ7XQZWHU1Cc">柄图<span class="q" title="这款周边用的图案，比如「大闹天宫」。相当于款式名。">?</span></div>
-      <input id="motif" list="motifList" placeholder="如 大闹天宫" autocomplete="off" data-page-node-id="vdzPXhXS10jIY9LLLxq0sU">
-      <datalist id="motifList" data-page-node-id="DdS0xqWecN2cFpw0PUxwvs"></datalist>
-    </div>
-    <div class="f" data-page-node-id="pLN5vByvBeBc9G49NXoLHR">
-      <div class="lbl" data-page-node-id="a9rFQpo5u2kHRcALTBPp3O">角色 <em data-page-node-id="LBG4TphHwHfaJLHEZXSPnN">可留空</em></div>
-      <input id="chara" list="charaList" placeholder="如 孙悟空；一套多个写 哪吒/杨戬/小白龙" autocomplete="off" data-page-node-id="snYRAZlK8DC1LcXZM754IZ">
-      <datalist id="charaList" data-page-node-id="39m1BPGHa8WmH3UABvpAmN"></datalist>
-      <div class="dseg" id="charaMul" style="display:none" data-page-node-id="8RcYMWOkGqQdgFRfFed7u5">
-        <div class="dseg-h" data-page-node-id="71xdLYi5hjr6NLi9t6U1MV">角色填了 <b id="mulN2" data-page-node-id="CBHNmnXf4iYuECZQKQZ1CY">2</b> 个，这几个角色是什么关系？</div>
-        <div class="dseg-b" data-page-node-id="ksEFf1P4OqJlRFFoVKGFUn">
-          <button type="button" data-m="same" class="on" data-page-node-id="iCtX2Axm4NG2mis18ZI0Fk">同一张图</button>
-          <button type="button" data-m="set" data-page-node-id="85Lthj7FEK1H8nLxuATP8u">一套多件</button>
-          <button type="button" data-m="split" data-page-node-id="charaSplitX1">各是一件</button>
-        </div>
-        <div class="dseg-t" data-page-node-id="eU5gWdHa1snoJkH9g0TJh6">一张图/一个立牌上画着几个人 →「同一张图」；一套里每个角色是不同的东西 →「一套多件」。这两种都只记<b>一件</b>。<br>同一柄图下每个角色各有一件、各自能单独卖 →「各是一件」，<b>按角色分开记</b>，一条一个编号；谁要多几件、各自多少钱收、卖多少，就在下面那一行里填。</div>
-        <div class="rq" id="roleQty" style="display:none">
-          <div class="rq-h"><span>每个角色：几件 · 收多少 · 卖多少（价可留空）</span>
-            <span class="rq-acts"><button class="lk" id="rqFill" type="button">批量填</button><b id="rqTotal">—</b></span>
-          </div>
-          <div class="rq-rows" id="rqRows"></div>
-        </div>
-        <div class="tip" id="mulTip" style="display:none"></div>
-      </div>
-    </div>
-    <div class="f" data-page-node-id="Jrm6xycU7wE7JPkMzA0vq0">
-      <div class="lbl" data-page-node-id="VBQmpZGx7wFFNbmKmE7wsd">类型</div>
-      <div class="seg" id="type" data-page-node-id="OQ9thZpREwisT8BJa3ffCe">
-        <button class="on" data-v="used" data-page-node-id="Wunu9fM7v79TvDcg6JZtlM">中古</button>
-        <button data-v="mint" data-page-node-id="ObhT9g1BUJGae49XPKPN9U">全新未拆</button>
-      </div>
-    </div>
-    <div class="f" id="mkKeepWrap" data-page-node-id="mkKeepWrapX1">
-      <div class="sw" data-page-node-id="mkKeepSwX1">
-        <span data-page-node-id="mkKeepSpX1">自留<em style="font-style:normal;color:var(--sub);font-size:12.5px;margin-left:6px" data-page-node-id="mkKeepEmX1">自己留着不卖</em></span>
-        <button class="tg" id="mkKeep" type="button" aria-label="这件是否自留" data-page-node-id="mkKeepTgX1"></button>
-      </div>
-      <div class="tip" data-page-node-id="mkKeepTipX1">自留不进上架包，不计在库成本与套价。</div>
-    </div>
-    <div class="f">
-      <div class="lbl">款式<em>可留空</em></div>
-      <input id="variant" placeholder="同一角色有多款时区分：款1、闭眼、暮色…" autocomplete="off">
-    </div>
-    <div class="f" data-page-node-id="VugdUtlMjtBPcj372KTcOA">
-      <div class="lbl" data-page-node-id="Q8hImsffEQQmxFuBI6y9O2">备注</div>
-      <input id="note" placeholder="瑕疵、来源、议价空间…" autocomplete="off" data-page-node-id="2m1yds3uWpk6ID0e6bVobB">
-    </div>
-    <div class="tip" id="enterTip" style="margin-top:-2px" data-page-node-id="enterTip"><b data-page-node-id="enterTipB">回车</b>跳到下一个空栏</div>
   </div>
 
-  <div class="card" data-page-node-id="d1AUPlQcTQ51g7ihVOkGue">
-    <div class="f" data-page-node-id="nkM3hHQoGHhB1mxpWPwOdO">
-      <div class="lbl lbl-row" data-page-node-id="N1YwGFzGwyB6QTjtv0mgq8"><span>品类</span><button class="lk" id="catAdd" type="button">＋ 新品类</button></div>
-      <select id="cat" data-page-node-id="1vxV4Z4ZA1gGvJQ7LQa3Na"></select>
-    </div>
-    <div class="f" id="setWrap" style="display:none">
-      <div class="lbl">这套里有什么<em>一个编号装多款</em></div>
-      <div class="setrows" id="setRows"></div>
-      <button class="lk setadd" id="setAdd" type="button">＋ 加一款</button>
-      <div class="setsum" id="setSum"></div>
-      <div class="setw" id="setW">
-        <span class="lb">计费重量</span>
-        <span class="wg">每件<input id="setUnit" type="number" min="1" step="1"
-          inputmode="numeric" placeholder="10" aria-label="每件克重">g</span>
-        <b id="setWOut">—</b>
+  <div class="in3-grid" id="in3Grid">
+
+    <!-- 来源 -->
+    <div class="card in3-card in3-src" id="in3Src">
+      <div class="in3-h"><span class="in3-t">来源</span><em class="in3-step">STEP 1</em></div>
+      <div class="f" data-page-node-id="k4plFWw1r8XIPldPIgR75P">
+        <div class="lbl" data-page-node-id="rF2LanJsicqVJoVYb9YTn9">这件谷怎么来的</div>
+        <div class="seg" id="src" data-page-node-id="R5SjnodGUNjoReoMWSfdDN">
+          <button data-v="recycle" data-page-node-id="R2N32BU716e17rVYhDB9hT">回收</button>
+          <button class="on" data-v="self" data-page-node-id="FGbQZwRgbepyMsJSZOMBwz">自购</button>
+          <button data-v="sale" data-page-node-id="srcSaleX1">寄售</button>
+        </div>
+        <div class="tip" id="srcSelfTip" style="display:none">当前身份仅可入库自购件</div>
       </div>
-      <div class="tip">同柄图合并一行，整组共用一个编号。</div>
-    </div>
-    <div class="f" id="flawWrap" data-page-node-id="cWTEyDYbVguNtXRFPxmD07">
-      <div class="lbl" id="flawLbl" data-page-node-id="pS7wH4swnweXnNSURCI4xQ">瑕疵<em data-page-node-id="QrEUHDPjX5aAHtpnOLAy3d">勾选自动定级</em></div>
-      <div class="pcs" id="flawPieces" style="display:none" data-page-node-id="fpChipsX9"></div>
-      <div class="chips" id="flawChips" data-page-node-id="eYC9cV6HxP23CGeFFOufqM"></div>
-      <div class="tip" id="gradeTip" data-page-node-id="lXSgK4YmGhNJMyuB8cif91"></div>
-    </div>
-    <div class="f" id="gradeWrap" data-page-node-id="Tdh4sDDabXpYXyeQgTX50O">
-      <div class="lbl" data-page-node-id="LFoeZXCXMry2A25A8DKCEI">等级<em data-page-node-id="SwYKxeUKvGBXE0Yg8Pv6G8">可手改</em></div>
-      <div class="seg tight" id="grade" data-page-node-id="R6EIW7hSIfVZz3w8NQqZIp">
-        <button data-v="S" data-page-node-id="DL3pNt67UQTETP5ggH7vSV">S</button>
-        <button data-v="A" class="on" data-page-node-id="7kODBHnSuScCCv3lpC3c6Z">A</button>
-        <button data-v="B" data-page-node-id="2udovUVMbDV5EyGWCGzZP8">B</button>
-        <button data-v="C" data-page-node-id="xOdajyN47duDEuHySluswF">C</button>
-        <button data-v="D" data-page-node-id="eXXUhTOJpZKsoRRzRpyLuv">D</button>
+      <div class="f" id="custWrap" data-page-node-id="wTdwIkxlbFXDgEA7zDBpdi">
+        <div class="lbl" data-page-node-id="wrk7XnCIRkoEnFFrlEG8mG">客户编号<span class="q" title="客人的称呼或编号，自购不用填。">?</span></div>
+        <input id="cust" list="custList" placeholder="如 谷饲9724" autocomplete="off" data-page-node-id="yZqoeEu9JxihVMDCDDE4QM">
+        <datalist id="custList" data-page-node-id="ta37AejDjJAjNj53Xt2QMo"></datalist>
+        <div class="tip" id="custTip" style="display:none" data-page-node-id="custTipX1"></div>
       </div>
-    </div>
-    <div class="row f" style="margin-bottom:6px" data-page-node-id="AbwQxdFbPrKapP3JuBJzx4">
-      <div data-page-node-id="bVYTXVvtW8NOVQhBV3uOis">
-        <div class="lbl lbl-row" data-page-node-id="gzLzxMJEh5GVZNTTgoATU5"><span data-page-node-id="i85l3FiTs0HOnUrMkfePrw">市场参考价<span class="q" title="同款中古 A 级近 30 天成交价。">?</span></span><button class="lk" id="mktMul" type="button" data-page-node-id="M9DaP4DViEV0z3lY5MXPp9">多个价</button></div>
-        <input type="number" id="mkt" inputmode="decimal" placeholder="如 45" data-page-node-id="yzyM75BDJvYDGzsaYerdxb">
-      </div>
-      <div data-page-node-id="91q96ES9UAGOuUzNbMUDOE">
-        <div class="lbl" data-page-node-id="2KFZWDUlWExX0FTnYgynZ9">拟售价</div>
-        <input type="number" id="sell" inputmode="decimal" placeholder="留空取建议价" data-page-node-id="sSWVSrMFdTTp84Le8rEkAz">
-        <div class="tip" id="sellRoleTip" style="display:none;margin-top:6px"></div>
-        <div class="tip" id="kindTip" style="display:none;margin-top:6px"></div>
+      <div class="f" id="settleWrap" style="display:none" data-page-node-id="settleWrapX1">
+        <div class="lbl lbl-row" data-page-node-id="settleLblX1"><span id="settleLblTxt" data-page-node-id="settleLblTxtX1">寄售结算</span><button class="lk" id="rateBtn" type="button" style="display:none" data-page-node-id="rateBtnX1">按抽成算</button></div>
+        <div class="consign-box" id="consignBox"></div>
+        <input type="hidden" id="settle" data-page-node-id="settleInX1">
+        <input type="hidden" id="rate" data-page-node-id="rateInX1">
+        <!-- 邮费三选：货主承担从结算款扣；我承担从毛利扣；买家承担另付，不进我账也不扣货主 -->
+        <div class="bear" id="bearBox" data-page-node-id="bearBoxX1">
+          <div class="bear-r"><span>邮费</span><div class="seg tight" data-bear="ship">
+            <button type="button" data-b="owner">货主承担</button>
+            <button type="button" data-b="me" class="on">我承担</button>
+            <button type="button" data-b="buyer">买家承担</button>
+          </div></div>
+        </div>
+        <div class="tip" id="settleTip" data-page-node-id="settleTipX1">寄售费按规则自动算；货主承担从给他的钱里扣 ¥8，我承担从净利扣 ¥8，买家承担则买家另付。</div>
       </div>
     </div>
-    <div class="f" id="actualWrap" style="margin-bottom:6px">
-      <div class="lbl lbl-row"><span id="actualLbl">购入价</span><button class="lk" id="actualRec" type="button">按建议</button></div>
-      <div class="row" style="gap:8px">
-        <input type="number" id="actual" inputmode="decimal" placeholder="留空取建议收货价" autocomplete="off">
+
+    <!-- 详情 -->
+    <div class="card in3-card in3-detail" id="in3Detail">
+      <div class="in3-h"><span class="in3-t">详情</span><em class="in3-step">STEP 2</em></div>
+      <div class="in3-row in3-r-code">
+        <div class="f" data-page-node-id="9KqxCWgdMOMZcX4UE3KYR0">
+          <div class="lbl" data-page-node-id="0VrWJF8gHXfIJpdPpzNh9F">商品编号</div>
+          <div class="row" style="gap:8px" data-page-node-id="4AHeWZmKkOoIYCpLf8xMIb">
+            <input id="code" placeholder="自动生成" autocomplete="off" autocapitalize="characters" data-page-node-id="Vao9RCLLoiB4JMYLbiFJka">
+            <button class="mini-btn" id="codeAuto" type="button" data-page-node-id="OBYVEeM76fpoBbUeUeRp5D">自动</button>
+          </div>
+          <div class="tip" id="codeTip" data-page-node-id="Fgf7L0eSwI5Qz6gEgUFiY8"></div>
+        </div>
+        <div class="f" id="qtyRow" data-page-node-id="KatOlcIBu9HgxnrB0PeAwW">
+          <div class="lbl" data-page-node-id="rOZK1a0kgDxIbbig57ApTb">件数 <em data-page-node-id="wQk6q1SabU3WDf5mlf1jUL">同款件数</em></div>
+          <div class="qty" data-page-node-id="U45kbwMJxwfk4urHKm7wEB">
+            <button type="button" id="qMinus" aria-label="减少一件" data-page-node-id="syGnUnMG0y65AiP8fIZrC4">−</button>
+            <input type="number" id="qty" inputmode="numeric" value="1" min="1" max="99" aria-label="件数" data-page-node-id="embowboQctZBOvLDsjQF5e">
+            <button type="button" id="qPlus" aria-label="增加一件" data-page-node-id="FlnlleY1ZjchpW3zRBxR8q">+</button>
+          </div>
+          <div class="tip" id="qtyTip" data-page-node-id="n8sDRBv062ogHhtdIzgUww"></div>
+        </div>
       </div>
-      <div class="tip" id="actualTip">按实付金额计算净利。</div>
+      <div class="in3-row in3-r-2">
+        <div class="f" data-page-node-id="8l8dLYgxeZizDxpc43dSaD">
+          <div class="lbl" data-page-node-id="coC5sRCWAHpawcjmqqwy5n">IP / 作品</div>
+          <input id="ip" list="ipList" placeholder="如 西游记" autocomplete="off" data-page-node-id="iIsZrlD8uDCbJ8KWCu5Ucc">
+          <datalist id="ipList" data-page-node-id="xF1KofCcGGzx7hHHhL2LsH"></datalist>
+        </div>
+        <div class="f" data-page-node-id="cXvWvCznnoLjxPanakNidL">
+          <div class="lbl" data-page-node-id="WyGzAJRPd2QJ7XQZWHU1Cc">柄图<span class="q" title="这款周边用的图案，比如「大闹天宫」。相当于款式名。">?</span></div>
+          <input id="motif" list="motifList" placeholder="如 大闹天宫" autocomplete="off" data-page-node-id="vdzPXhXS10jIY9LLLxq0sU">
+          <datalist id="motifList" data-page-node-id="DdS0xqWecN2cFpw0PUxwvs"></datalist>
+        </div>
+      </div>
+      <div class="f" data-page-node-id="pLN5vByvBeBc9G49NXoLHR">
+        <div class="lbl" data-page-node-id="a9rFQpo5u2kHRcALTBPp3O">角色 <em data-page-node-id="LBG4TphHwHfaJLHEZXSPnN">可留空</em></div>
+        <input id="chara" list="charaList" placeholder="如 孙悟空；一套多个写 哪吒/杨戬/小白龙" autocomplete="off" data-page-node-id="snYRAZlK8DC1LcXZM754IZ">
+        <datalist id="charaList" data-page-node-id="39m1BPGHa8WmH3UABvpAmN"></datalist>
+        <div class="dseg" id="charaMul" style="display:none" data-page-node-id="8RcYMWOkGqQdgFRfFed7u5">
+          <div class="dseg-h" data-page-node-id="71xdLYi5hjr6NLi9t6U1MV">角色填了 <b id="mulN2" data-page-node-id="CBHNmnXf4iYuECZQKQZ1CY">2</b> 个，这几个角色是什么关系？</div>
+          <div class="dseg-b" data-page-node-id="ksEFf1P4OqJlRFFoVKGFUn">
+            <button type="button" data-m="same" class="on" data-page-node-id="iCtX2Axm4NG2mis18ZI0Fk">同一张图</button>
+            <button type="button" data-m="set" data-page-node-id="85Lthj7FEK1H8nLxuATP8u">一套多件</button>
+            <button type="button" data-m="split" data-page-node-id="charaSplitX1">各是一件</button>
+          </div>
+          <div class="dseg-t" data-page-node-id="eU5gWdHa1snoJkH9g0TJh6">一张图/一个立牌上画着几个人 →「同一张图」；一套里每个角色是不同的东西 →「一套多件」。这两种都只记<b>一件</b>。<br>同一柄图下每个角色各有一件、各自能单独卖 →「各是一件」，<b>按角色分开记</b>，一条一个编号；谁要多几件、各自多少钱收、卖多少，就在下面那一行里填。</div>
+          <div class="rq" id="roleQty" style="display:none">
+            <div class="rq-h"><span>每个角色：几件 · 收多少 · 卖多少（价可留空）</span>
+              <span class="rq-acts"><button class="lk" id="rqFill" type="button">批量填</button><b id="rqTotal">—</b></span>
+            </div>
+            <div class="rq-rows" id="rqRows"></div>
+          </div>
+          <div class="tip" id="mulTip" style="display:none"></div>
+        </div>
+      </div>
+      <div class="in3-row in3-r-type">
+        <div class="f in3-type" data-page-node-id="Jrm6xycU7wE7JPkMzA0vq0">
+          <div class="lbl" data-page-node-id="VBQmpZGx7wFFNbmKmE7wsd">类型</div>
+          <div class="seg" id="type" data-page-node-id="OQ9thZpREwisT8BJa3ffCe">
+            <button class="on" data-v="used" data-page-node-id="Wunu9fM7v79TvDcg6JZtlM">中古</button>
+            <button data-v="mint" data-page-node-id="ObhT9g1BUJGae49XPKPN9U">全新未拆</button>
+          </div>
+        </div>
+        <div class="f">
+          <div class="lbl">款式<em>可留空</em></div>
+          <input id="variant" placeholder="同一角色有多款时区分：款1、闭眼、暮色…" autocomplete="off">
+        </div>
+      </div>
+      <div class="f" id="mkKeepWrap" data-page-node-id="mkKeepWrapX1">
+        <div class="sw" data-page-node-id="mkKeepSwX1">
+          <span data-page-node-id="mkKeepSpX1">自留<em style="font-style:normal;color:var(--sub);font-size:12.5px;margin-left:6px" data-page-node-id="mkKeepEmX1">自己留着不卖</em></span>
+          <button class="tg" id="mkKeep" type="button" aria-label="这件是否自留" data-page-node-id="mkKeepTgX1"></button>
+        </div>
+        <div class="tip" data-page-node-id="mkKeepTipX1">自留不进上架包，不计在库成本与套价。</div>
+      </div>
+      <div class="f" data-page-node-id="VugdUtlMjtBPcj372KTcOA">
+        <div class="lbl" data-page-node-id="Q8hImsffEQQmxFuBI6y9O2">备注</div>
+        <input id="note" placeholder="瑕疵、来源、议价空间…" autocomplete="off" data-page-node-id="2m1yds3uWpk6ID0e6bVobB">
+      </div>
+      <div class="tip" id="enterTip" style="margin-top:-4px" data-page-node-id="enterTip"><b data-page-node-id="enterTipB">回车</b>跳到下一个空栏</div>
     </div>
-    <div class="f" id="fsWrap" data-page-node-id="Tjc8THyEgLPj77od2T2hEM">
-      <div class="sw" data-page-node-id="s97LJRBPxBrnKf5SiNGgtM">
-        <span data-page-node-id="aNkdsTFqNEhOwJF4xGMCa5">包邮</span>
-        <button class="tg" id="fs" aria-label="是否包邮" data-page-node-id="xVr9nXxgEU9YIpJ1m1gVey"></button>
+
+    <!-- 价格 -->
+    <div class="card in3-card in3-price" id="in3Price">
+      <div class="in3-h"><span class="in3-t">价格</span><em class="in3-step">STEP 3</em></div>
+      <div class="in3-pcols">
+        <div class="in3-pcol">
+          <div class="f" data-page-node-id="nkM3hHQoGHhB1mxpWPwOdO">
+            <div class="lbl lbl-row" data-page-node-id="N1YwGFzGwyB6QTjtv0mgq8"><span>品类</span><button class="lk" id="catAdd" type="button">＋ 新品类</button></div>
+            <select id="cat" data-page-node-id="1vxV4Z4ZA1gGvJQ7LQa3Na"></select>
+          </div>
+          <div class="row f" data-page-node-id="AbwQxdFbPrKapP3JuBJzx4">
+            <div data-page-node-id="bVYTXVvtW8NOVQhBV3uOis">
+              <div class="lbl lbl-row" data-page-node-id="gzLzxMJEh5GVZNTTgoATU5"><span data-page-node-id="i85l3FiTs0HOnUrMkfePrw">市场参考价<span class="q" title="同款中古 A 级近 30 天成交价。">?</span></span><button class="lk" id="mktMul" type="button" data-page-node-id="M9DaP4DViEV0z3lY5MXPp9">多个价</button></div>
+              <input type="number" id="mkt" inputmode="decimal" placeholder="如 45" data-page-node-id="yzyM75BDJvYDGzsaYerdxb">
+            </div>
+            <div data-page-node-id="91q96ES9UAGOuUzNbMUDOE">
+              <div class="lbl" data-page-node-id="2KFZWDUlWExX0FTnYgynZ9">拟售价</div>
+              <input type="number" id="sell" inputmode="decimal" placeholder="留空取建议价" data-page-node-id="sSWVSrMFdTTp84Le8rEkAz">
+              <div class="tip" id="sellRoleTip" style="display:none;margin-top:6px"></div>
+              <div class="tip" id="kindTip" style="display:none;margin-top:6px"></div>
+            </div>
+          </div>
+          <div class="f" id="actualWrap">
+            <div class="lbl lbl-row"><span id="actualLbl">购入价</span><button class="lk" id="actualRec" type="button">按建议</button></div>
+            <div class="row" style="gap:8px">
+              <input type="number" id="actual" inputmode="decimal" placeholder="留空取建议收货价" autocomplete="off">
+            </div>
+            <div class="tip" id="actualTip">按实付金额计算净利。</div>
+          </div>
+          <div class="f" id="fsWrap" data-page-node-id="Tjc8THyEgLPj77od2T2hEM">
+            <div class="sw" data-page-node-id="s97LJRBPxBrnKf5SiNGgtM">
+              <span data-page-node-id="aNkdsTFqNEhOwJF4xGMCa5">包邮</span>
+              <button class="tg" id="fs" aria-label="是否包邮" data-page-node-id="xVr9nXxgEU9YIpJ1m1gVey"></button>
+            </div>
+          </div>
+        </div>
+        <div class="in3-pcol">
+          <div class="f" id="flawWrap" data-page-node-id="cWTEyDYbVguNtXRFPxmD07">
+            <div class="lbl" id="flawLbl" data-page-node-id="pS7wH4swnweXnNSURCI4xQ">瑕疵<em data-page-node-id="QrEUHDPjX5aAHtpnOLAy3d">勾选自动定级</em></div>
+            <div class="pcs" id="flawPieces" style="display:none" data-page-node-id="fpChipsX9"></div>
+            <div class="chips" id="flawChips" data-page-node-id="eYC9cV6HxP23CGeFFOufqM"></div>
+            <div class="tip" id="gradeTip" data-page-node-id="lXSgK4YmGhNJMyuB8cif91"></div>
+          </div>
+          <div class="f" id="gradeWrap" data-page-node-id="Tdh4sDDabXpYXyeQgTX50O">
+            <div class="lbl" data-page-node-id="LFoeZXCXMry2A25A8DKCEI">等级<em data-page-node-id="SwYKxeUKvGBXE0Yg8Pv6G8">可手改</em></div>
+            <div class="seg tight" id="grade" data-page-node-id="R6EIW7hSIfVZz3w8NQqZIp">
+              <button data-v="S" data-page-node-id="DL3pNt67UQTETP5ggH7vSV">S</button>
+              <button data-v="A" class="on" data-page-node-id="7kODBHnSuScCCv3lpC3c6Z">A</button>
+              <button data-v="B" data-page-node-id="2udovUVMbDV5EyGWCGzZP8">B</button>
+              <button data-v="C" data-page-node-id="xOdajyN47duDEuHySluswF">C</button>
+              <button data-v="D" data-page-node-id="eXXUhTOJpZKsoRRzRpyLuv">D</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 套组：只在品类为套组时出现 -->
+    <div class="card in3-card in3-set" id="in3Set">
+      <div class="f" id="setWrap" style="display:none">
+        <div class="lbl">这套里有什么<em>一个编号装多款</em></div>
+        <div class="setrows" id="setRows"></div>
+        <button class="lk setadd" id="setAdd" type="button">＋ 加一款</button>
+        <div class="setsum" id="setSum"></div>
+        <div class="setw" id="setW">
+          <span class="lb">计费重量</span>
+          <span class="wg">每件<input id="setUnit" type="number" min="1" step="1"
+            inputmode="numeric" placeholder="10" aria-label="每件克重">g</span>
+          <b id="setWOut">—</b>
+        </div>
+        <div class="tip">同柄图合并一行，整组共用一个编号。</div>
       </div>
     </div>
   </div>
@@ -5034,6 +5248,7 @@ function paintSetWrap(){
   var w = $("setWrap"); if(!w) return;
   var on = st.cat === "set";
   w.style.display = on ? "" : "none";
+  if($("in3Grid")) $("in3Grid").classList.toggle("has-set", on);
   if(on) paintSetRows();
 }
 function bindSetRows(){
@@ -5093,6 +5308,7 @@ function fillCatSelect(){
   });
   sel.value = CATS.some(function(c){ return c.id === cur; }) ? cur : CATS[0].id;
   st.cat = sel.value;
+  if(typeof paintIn3Cats === "function") paintIn3Cats();
 }
 
 // 自己加品类：先起名，再挑一个最接近的内置品类做参照（回收价、估重跟着它走）
@@ -5137,6 +5353,7 @@ function saveCustomCat(name, baseId, after){
   var sel = $("cat");
   if(sel) sel.value = id;
   st.cat = id;
+  if(typeof paintIn3Cats === "function") paintIn3Cats();
   if($("sCats")) initShip();        // 计费页那排品类芯片也补上
   renderCustomCats();
   paintSetWrap(); renderFlaws(); applyKindPrice(); paintRadar(); paint();
@@ -5192,7 +5409,8 @@ function initCalc(){
   fillCatSelect();
   var sel = $("cat");
   if($("catAdd")) $("catAdd").onclick = addCustomCat;
-  sel.onchange = function(){ st.cat = sel.value; paintSetWrap(); renderFlaws(); applyKindPrice(); paintRadar(); paint(); };
+  sel.onchange = function(){ st.cat = sel.value; paintSetWrap(); renderFlaws(); applyKindPrice(); paintRadar(); paint(); paintIn3Cats(); };
+  bindIn3Cats();
   bindSetRows();
   paintSetWrap();
 
@@ -6283,6 +6501,12 @@ function initLedger(){
     if(e.target.classList.contains("mask")) closeMemo();
   };
   // 点「待上架」直接筛出没上架的；点「待发货」筛出卖了还没发的；点「待结算」筛出还没给客人钱的；点「自留」只看留下的
+  // 首页行动卡 → 档案页对应筛选
+  var _hma = $("hmActs");
+  if(_hma) _hma.onclick = function(e){
+    var t = e.target.closest("[data-act]");
+    if(t) hmJump(t.dataset.act);
+  };
   $("stat").onclick = function(e){
     var f = e.target.closest("[data-f]");
     if(!f) return;
@@ -10514,6 +10738,124 @@ function ledgerRowHtml(i, kws){
     '</div>' +
   '</div>';
 }
+/* ---------- 首页：今日工作台（数据全部来自现有台账口径） ---------- */
+function hmSrcAll(){
+  if(selfOnlySource()) return;
+  SRC_TAB = "";
+  try{ localStorage.setItem(SRC_TAB_KEY, ""); }catch(e){}
+}
+function hmResetLedger(){
+  hmSrcAll();
+  clearSearch();
+  fltClear("all");
+  KIND_VIEW = null;
+  SORT = {k:"", dir:0};
+  if(ONLY_UNLAB){
+    ONLY_UNLAB = false;
+    var ub = $("unlabBtn");
+    if(ub){ ub.classList.remove("on"); ub.textContent = "只看未贴"; }
+  }
+  LPAGE = 1;
+}
+function hmJump(kind){
+  go("ledger");
+  hmResetLedger();
+  if(kind === "wait"){ segFilter("none"); return; }
+  if(kind === "unlab"){
+    ONLY_UNLAB = true;
+    var ub = $("unlabBtn");
+    if(ub){ ub.classList.add("on"); ub.textContent = "只看未贴 · 开"; }
+    render();
+    return;
+  }
+  if(kind === "pend" || kind === "settle"){
+    var key = kind === "pend" ? "待发货" : "待结算";
+    var q = $("q"); if(q) q.value = key;
+    var c = $("qclr"); if(c) c.classList.add("on");
+    render();
+  }
+}
+function hmTile(k, label, numHtml, btn, empty, hot){
+  return '<button class="hm-act' + (hot ? " hot" : "") + '" type="button" data-act="' + k + '">' +
+    '<span class="hm-l">' + label + '</span>' +
+    '<span class="hm-n">' + numHtml + '</span>' +
+    (empty ? "" : '<span class="hm-b">' + btn + '</span>') +
+  '</button>';
+}
+function renderHome(){
+  var acts = $("hmActs"); if(!acts) return;
+  var all = myItems();
+  var waiting = 0, pendN = 0, settleN = 0, settleAmt = 0, unlabN = 0, onN = 0, keepN = 0;
+  all.forEach(function(i){
+    var sold = String(i.status || "") === "已售出";
+    if(sold){
+      if(isPending(i)) pendN++;
+      if(isUnsettled(i)){ settleN++; settleAmt += settleOf(i); }
+    }else if(keepOf(i)){ keepN++; }
+    else{
+      if(i.xy) onN++; else waiting++;   // 待上架口径与档案页统计一致
+    }
+    if(!i.lab) unlabN++;                  // 未贴标口径与筛选面板一致
+  });
+  var tot = all.length;
+  acts.innerHTML =
+    hmTile("pend", "待发货", pendN, "去发货", !pendN, !!pendN) +
+    hmTile("settle", "待结算", settleN ? moneyC(settleAmt) + "<small>" + settleN + " 单</small>" : "0", "去结算", !settleN) +
+    hmTile("unlab", "未贴标", unlabN, "去贴标", !unlabN) +
+    hmTile("wait", "待上架", waiting, "去上架", !waiting) +
+    (tot ? "" : '<div class="hm-empty-line">录进第一件后，这里会显示要紧事与进度。</div>');
+  var rec = $("hmRecent");
+  if(rec){
+    var rows = all.slice().sort(function(a, b){ return (b.t || 0) - (a.t || 0); }).slice(0, 5);
+    rec.innerHTML = rows.length ? rows.map(function(i){
+      var parts = [i.ip, splitChara(i.chara || "")[0], i.motif, catName(i.cat)];
+      var nm = parts.filter(function(x, k, a){ return !!x && x !== a[k - 1]; }).join(" · ");
+      var pr = i.price > 0 ? moneyC(i.price) : "";
+      return '<div class="hm-r"><b>' + esc(i.code || "") + '</b><span>' + esc(nm) + '</span><em>' + pr + '</em></div>';
+    }).join("") : '<div class="hm-empty">还没有入册的件</div>';
+  }
+  var pg = $("hmPg");
+  if(pg){
+    var pct = tot ? Math.round(onN / tot * 100) : 0;
+    pg.innerHTML = '<div class="hm-pg-top"><b>' + onN + '</b><small>/ ' + tot + ' 件</small>' +
+      '<span class="hm-pct">' + pct + '%</span></div>' +
+      '<div class="hm-bar"><i style="width:' + pct + '%"></i></div>';
+  }
+}
+/* ===== 入库页：顶部品类快捷胶囊 ===== */
+var IN3_CATS = ["postcard","polaroid","badge","shikishi","acrylic","set"];
+function paintIn3Cats(){
+  var box = $("in3Cats");
+  if(!box) return;
+  var list = [];
+  IN3_CATS.forEach(function(id){
+    var c = CATS.filter(function(x){ return x.id === id; })[0];
+    if(c) list.push(c);
+  });
+  var cur = CATS.filter(function(x){ return x.id === st.cat; })[0];
+  if(cur && IN3_CATS.indexOf(cur.id) < 0) list.push(cur);
+  box.innerHTML = list.map(function(c){
+    return '<button type="button" class="in3-cat' + (c.id === st.cat ? " on" : "") +
+      '" data-cat="' + esc(c.id) + '">' + esc(c.name) + '</button>';
+  }).join("") + '<button type="button" class="in3-cat add" id="in3CatAdd">＋ 新品类</button>';
+}
+function bindIn3Cats(){
+  var box = $("in3Cats");
+  if(!box) return;
+  paintIn3Cats();
+  box.onclick = function(e){
+    var t = e.target;
+    if(!t || !t.closest) return;
+    if(t.closest("#in3CatAdd")){ addCustomCat(); return; }
+    var b = t.closest(".in3-cat[data-cat]");
+    if(!b) return;
+    var sel = $("cat");
+    if(!sel) return;
+    sel.value = b.dataset.cat;
+    if(typeof sel.onchange === "function") sel.onchange();
+  };
+}
+
 function render(){
   refreshLists();
   renderGroups();
@@ -15113,6 +15455,7 @@ function go(tab){
   // 分组页是按当前台账算出来的，切回去要重算，别拿着打开页面那会儿的旧数据
   if(tab === "group") renderGroups();
   if(tab === "lot") paintLots();
+  if(tab === "home") renderHome();
   window.scrollTo({top:0, behavior:"smooth"});
 }
 
